@@ -2,6 +2,10 @@
 
 FastAPI backend serving YouTube transcript ingestion, vector retrieval, and grounded Q&A with Google Gemini.
 
+Routes and request models are grouped under `api/`; retrieval, transcription, chunking, profiles, evidence checks, generation, and durable job state live under `src/`. The full system walkthrough and design rationale are in the repository's [architecture and interview guide](../../ARCHITECTURE_AND_INTERVIEW_GUIDE.md).
+
+`VectorStore` provides Qdrant and ingestion orchestration, while `RetrievalMixin` in `src/retrieval.py` contains hybrid search, fusion, reranking, diversity selection, and adjacent-chunk expansion. Shared collection names and environment loading live in `src/constants.py` and `src/config.py`.
+
 The live service exposes its OpenAPI interactive docs at `http://127.0.0.1:8000/docs`.
 
 ---
@@ -17,6 +21,7 @@ docker compose up -d qdrant
 ```
 
 Qdrant runs with persistent storage mounted to `./qdrant_data`.
+- The Compose service uses Qdrant `v1.20.0`, required for BM25 scoring on transcript payload text indexes.
 - **REST API**: `http://localhost:6333`
 - **Dashboard**: `http://localhost:6333/dashboard`
 
@@ -73,12 +78,14 @@ uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
    - `yt_videos`: Fast catalog registry containing video titles and metadata for playlist routing.
    - `yt_transcripts`: Dense vector chunks with exact timestamp windows (`start`, `duration`, `link_sec`).
    - `yt_video_profiles`: Extractive video summaries for discovery and initial routing.
-2. **Dense + Lexical Retrieval**:
-   - Embeddings: `BAAI/bge-small-en-v1.5` (FastEmbed).
-   - Local Cross-Encoder Reranker: `Xenova/ms-marco-MiniLM-L-6-v2`.
+2. **Hybrid Retrieval**:
+   - Dense embeddings: `BAAI/bge-small-en-v1.5` (FastEmbed).
+   - Qdrant BM25 text scoring over transcript bodies plus exact-token fallback and profile-based routing, fused with RRF.
+   - Local cross-encoder reranking: `Xenova/ms-marco-MiniLM-L-6-v2`.
    - Hinglish and English support with conversational filler filtering.
+   - Grounded chat adds at most one adjacent chunk on either side of its two strongest evidence chunks. Neighbor chunks remain separately timestamped and cited.
 3. **Strict Grounding Guardrails**:
-   - **Guard 1 (Cutoff Guard)**: Queries with similarity below `MIN_SIMILARITY_SCORE` refuse immediately without calling Gemini, saving latency and cost.
+   - **Guard 1 (Cutoff Guard)**: Queries without qualifying transcript evidence refuse before calling Gemini, saving latency and cost.
    - **Guard 2 (Strict Refusal)**: The model is prompted to answer strictly from transcript excerpts and output an exact refusal string if context is insufficient.
    - **Guard 3 (Citation Validation)**: The response must cite valid transcript excerpts. Citations are filtered and sequentially renumbered.
 

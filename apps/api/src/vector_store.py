@@ -11,7 +11,13 @@ from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from src.chunker import TranscriptChunk, chunk_transcript
+from src.constants import (
+    DEFAULT_PROFILES_COLLECTION,
+    DEFAULT_TRANSCRIPTS_COLLECTION,
+    DEFAULT_VIDEOS_COLLECTION,
+)
 from src.ingestion_queue import IngestionQueue
+from src.retrieval import RetrievalMixin, _query_terms
 from src.video_profile import build_video_profile
 from src.transcribe import (
     extract_video_url,
@@ -30,80 +36,8 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-DEFAULT_TRANSCRIPTS_COLLECTION = "yt_transcripts"
-DEFAULT_VIDEOS_COLLECTION = "yt_videos"
-DEFAULT_PROFILES_COLLECTION = "yt_video_profiles"
 VIDEO_PROFILE_VERSION = 2
-RRF_RANK_CONSTANT = 60
-_QUERY_STOPWORDS = {
-    "a", "about", "an", "and", "are", "as", "at", "be", "by", "can", "do",
-    "does", "explain", "for", "from", "how", "i", "in", "is", "it", "me",
-    "of", "on", "or", "please", "tell", "that", "the", "this", "to", "was",
-    "what", "when", "where", "which", "who", "why", "with", "you",
-    # Common Hinglish/Hindi query filler. Removing these keeps lexical coverage
-    # focused on lecture concepts instead of grammar and polite instructions.
-    "aap", "ab", "acha", "aur", "batao", "bhi", "but", "hai", "hain", "hoga",
-    "hogi", "hote", "hoti", "hum", "iska", "iske", "isko", "ka", "kab",
-    "kaha", "kaise", "kar", "kare", "karen", "karna", "karo", "ke", "ki", "kya",
-    "kyu", "kyun", "mein", "me", "mera", "meri", "mere", "mujhe", "nahi", "nahin",
-    "par", "samjhao", "se", "toh", "tum", "uska", "uske", "usko", "wala",
-    "wali", "wale", "ya", "ye", "yaha", "wo", "woh",
-}
-
-
-def _query_terms(text: str) -> List[str]:
-    """Normalize a query into useful exact-match terms for hybrid retrieval."""
-    return [
-        term for term in re.findall(r"[\w'-]+", text.lower())
-        if len(term) > 1 and term not in _QUERY_STOPWORDS
-    ]
-
-
-def _normalized_rrf(rank: Optional[int]) -> float:
-    """Return a reciprocal-rank score normalized so rank one equals one."""
-    if rank is None or rank < 1:
-        return 0.0
-    return (RRF_RANK_CONSTANT + 1) / (RRF_RANK_CONSTANT + rank)
-
-
-def _diversify_results(
-    candidates: List[Dict[str, Any]],
-    limit: int,
-    relevance_weight: float = 0.82,
-) -> List[Dict[str, Any]]:
-    """Use lexical MMR to avoid returning several nearly identical windows."""
-    remaining = list(candidates)
-    selected: List[Dict[str, Any]] = []
-    token_cache = {
-        id(item): set(_query_terms(str(item.get("body") or item.get("text") or "")))
-        for item in remaining
-    }
-
-    while remaining and len(selected) < limit:
-        best_item = None
-        best_score = float("-inf")
-        for item in remaining:
-            terms = token_cache[id(item)]
-            redundancy = 0.0
-            for chosen in selected:
-                chosen_terms = token_cache[id(chosen)]
-                union = terms | chosen_terms
-                if union:
-                    redundancy = max(redundancy, len(terms & chosen_terms) / len(union))
-            relevance = float(item.get("rerank_score", item.get("confidence_score", 0.0)))
-            mmr_score = relevance_weight * relevance - (1.0 - relevance_weight) * redundancy
-            if mmr_score > best_score:
-                best_item = item
-                best_score = mmr_score
-        if best_item is None:
-            break
-        best_item["diversity_score"] = round(best_score, 4)
-        selected.append(best_item)
-        remaining = [item for item in remaining if item is not best_item]
-    return selected
-
-
-class VectorStore:
+class VectorStore(RetrievalMixin):
     """
     Manages vector embeddings with FastEmbed and storage/search with Qdrant.
     Supports Hierarchical Two-Tier RAG for large YouTube playlists (300+ videos):
@@ -148,55 +82,6 @@ class VectorStore:
         self._reconciled_playlists: set[tuple[str, str]] = set()
         self._ingestion_queue = IngestionQueue(self._process_ingestion_item)
         self._ingestion_queue.start()
-
-    def _rerank_with_cross_encoder(
-        self,
-        query: str,
-        candidates: List[Dict[str, Any]],
-    ) -> List[Dict[str, Any]]:
-        """Apply a local cross-encoder to the fused shortlist, with safe fallback."""
-        if not candidates or not self._reranker_model_name or self._reranker_model_name.lower() == "none":
-            return candidates
-
-        with self._reranker_lock:
-            if not self._reranker_attempted:
-                self._reranker_attempted = True
-                try:
-                    from fastembed.rerank.cross_encoder import TextCrossEncoder
-
-                    self._reranker = TextCrossEncoder(model_name=self._reranker_model_name)
-                    print(f"[Reranker] Loaded local cross-encoder: {self._reranker_model_name}")
-                except Exception as exc:
-                    print(f"[Reranker] Could not load {self._reranker_model_name}; using rank fusion: {exc}")
-                    self._reranker = None
-            if self._reranker is None:
-                return candidates
-
-            documents = [
-                f"Title: {item.get('video_title', '')}\nTranscript: {item.get('body', '')[:3000]}"
-                for item in candidates
-            ]
-            try:
-                scores = list(self._reranker.rerank(query, documents, batch_size=16))
-            except Exception as exc:
-                print(f"[Reranker] Inference failed; using rank fusion: {exc}")
-                return candidates
-
-        if len(scores) != len(candidates):
-            return candidates
-        ranked = sorted(
-            zip(candidates, scores),
-            key=lambda pair: float(pair[1]),
-            reverse=True,
-        )
-        for rank, (item, raw_score) in enumerate(ranked, start=1):
-            item["cross_encoder_score"] = round(float(raw_score), 4)
-            item["rerank_score"] = round(
-                0.70 * _normalized_rrf(rank) + 0.30 * item["confidence_score"],
-                4,
-            )
-        ranked.sort(key=lambda item: (item[0]["rerank_score"], item[0]["confidence_score"]), reverse=True)
-        return [item for item, _ in ranked]
 
     def _init_qdrant_client(self) -> QdrantClient:
         """Connect to Qdrant server if running, otherwise fallback to local on-disk storage."""
@@ -248,6 +133,7 @@ class VectorStore:
                     type=models.TextIndexType.TEXT,
                     tokenizer=models.TokenizerType.WORD,
                     lowercase=True,
+                    scoring=True,
                 )),
                 ("title", models.TextIndexParams(
                     type=models.TextIndexType.TEXT,
@@ -271,11 +157,28 @@ class VectorStore:
                 )),
                 ("video_id", models.PayloadSchemaType.KEYWORD),
                 ("playlist_id", models.PayloadSchemaType.KEYWORD),
+                ("chunk_index", models.PayloadSchemaType.INTEGER),
             )
             existing_schema = self.client.get_collection(collection_name).payload_schema or {}
             for field_name, schema in indexes:
                 if field_name in existing_schema:
-                    continue
+                    existing_info = existing_schema[field_name]
+                    existing_params = getattr(existing_info, "params", None)
+                    # Upgrade the existing transcript body index in place. Qdrant
+                    # rebuilds its BM25 statistics from stored payload text, so
+                    # existing transcript points do not need to be re-embedded.
+                    if (
+                        field_name == "body"
+                        and isinstance(schema, models.TextIndexParams)
+                        and not getattr(existing_params, "scoring", False)
+                    ):
+                        self.client.delete_payload_index(
+                            collection_name=collection_name,
+                            field_name=field_name,
+                            wait=True,
+                        )
+                    else:
+                        continue
                 try:
                     self.client.create_payload_index(
                         collection_name=collection_name,
@@ -963,6 +866,23 @@ class VectorStore:
         """Return active job progress and recent persisted jobs."""
         return self._ingestion_queue.status()
 
+    def get_runtime_diagnostics(self) -> Dict[str, Any]:
+        """Expose stable operational details without leaking internal fields to routes."""
+        reranker_enabled = bool(self._reranker_model_name) and self._reranker_model_name.lower() != "none"
+        reranker_status = (
+            "disabled" if not reranker_enabled else
+            "loaded" if self._reranker is not None else
+            "unavailable" if self._reranker_attempted else
+            "loads_on_first_query"
+        )
+        return {
+            "qdrant_target": self.target_url,
+            "embedding_model": self.embedding_model_name,
+            "vector_dimension": self.vector_dim,
+            "reranker_model": self._reranker_model_name or None,
+            "reranker_status": reranker_status,
+        }
+
     def ensure_video_transcribed(
         self,
         video_id: str,
@@ -1115,214 +1035,6 @@ class VectorStore:
             )
 
             return {"status": "success", "video_id": video_id, "chunks": upserted}
-
-    def search(
-        self,
-        query: str,
-        collection_name: str = DEFAULT_TRANSCRIPTS_COLLECTION,
-        videos_collection: str = DEFAULT_VIDEOS_COLLECTION,
-        limit: int = 5,
-        score_threshold: Optional[float] = None,
-        filter_video_id: Optional[str] = None,
-        filter_playlist_id: Optional[str] = None,
-        enable_jit: bool = True,
-        interrupt_background_ingest: bool = True,
-    ) -> List[Dict[str, Any]]:
-        """
-        Search Qdrant for transcript chunks relevant to the query using hybrid retrieval.
-        Incorporates Hierarchical Two-Tier RAG:
-        1. Interactive queries can pause background ingestion when requested.
-        2. If filter_video_id is provided, ensures that video's transcript is loaded and chunked JIT.
-        3. If no filter_video_id is provided, routes query against video titles in Tier 1
-           and JIT-transcribes top matching unindexed videos before searching chunks.
-        4. Returns matching chunks with relevance score, text, and timestamp links.
-        """
-        # Interactive requests take priority over ingestion. Offline evaluation
-        # can disable this so it never interrupts a user's active ingest job.
-        if interrupt_background_ingest:
-            self.stop_background_ingest(reason=f"query_search: {query[:30]}")
-
-        self.ensure_collection(collection_name)
-
-        if enable_jit:
-            if filter_playlist_id and filter_playlist_id != "standalone":
-                self.reconcile_playlist_chunks(
-                    playlist_id=filter_playlist_id,
-                    transcripts_collection=collection_name,
-                    videos_collection=videos_collection,
-                )
-            if filter_video_id:
-                # Video-specific filter: JIT ingest this video if not already indexed
-                self.ensure_video_transcribed(
-                    video_id=filter_video_id,
-                    transcripts_collection=collection_name,
-                    videos_collection=videos_collection,
-                    playlist_id=filter_playlist_id,
-                )
-            else:
-                # Two-tier semantic routing across video titles
-                try:
-                    top_candidates = self.search_videos(
-                        query=query,
-                        collection_name=videos_collection,
-                        limit=8 if filter_playlist_id else 4,
-                        filter_playlist_id=filter_playlist_id,
-                    )
-                    # Filter candidates by playlist_id if scope is constrained to a specific playlist
-                    if filter_playlist_id and filter_playlist_id != "standalone":
-                        top_candidates = [c for c in top_candidates if c.get("playlist_id") == filter_playlist_id]
-
-                    for idx, cand in enumerate(top_candidates[:4]):
-                        score = cand.get("rerank_score", cand.get("score", 0.0))
-                        is_transcribed = cand.get("is_transcribed", False)
-                        # Route exact title matches as well as semantic title matches.
-                        threshold = 0.20 if idx == 0 else 0.28
-                        if score >= threshold and not is_transcribed:
-                            print(
-                                f"[Query JIT] Query '{query}' matched unindexed lecture '{cand.get('title')}' "
-                                f"(relevance={score:.3f}). Fetching transcript and chunking on-demand..."
-                            )
-                            self.ensure_video_transcribed(
-                                video_id=cand["video_id"],
-                                title=cand.get("title"),
-                                url=cand.get("url"),
-                                transcripts_collection=collection_name,
-                                videos_collection=videos_collection,
-                                playlist_id=cand.get("playlist_id") or filter_playlist_id,
-                            )
-                except Exception as e:
-                    print(f"[Two-Tier Routing] Note: {e}")
-
-        profile_candidates = self.search_video_profiles(
-            query=query,
-            filter_playlist_id=filter_playlist_id,
-            filter_video_id=filter_video_id,
-            limit=12,
-        )
-        profile_ranks = {
-            profile.get("video_id"): rank
-            for rank, profile in enumerate(profile_candidates, start=1)
-            if profile.get("video_id")
-        }
-
-        query_vector = self.embed_query(query)
-
-        must_conditions = []
-        if filter_video_id:
-            must_conditions.append(
-                models.FieldCondition(
-                    key="video_id",
-                    match=models.MatchValue(value=filter_video_id),
-                )
-            )
-        if filter_playlist_id and filter_playlist_id != "standalone":
-            must_conditions.append(
-                models.FieldCondition(
-                    key="playlist_id",
-                    match=models.MatchValue(value=filter_playlist_id),
-                )
-            )
-
-        query_filter = models.Filter(must=must_conditions) if must_conditions else None
-
-        candidate_limit = min(max(limit * 5, 50), 200)
-        response = self.client.query_points(
-            collection_name=collection_name,
-            query=query_vector,
-            query_filter=query_filter,
-            limit=candidate_limit,
-            with_payload=True,
-        )
-
-        dense_rank_by_id = {
-            str(point.id): rank for rank, point in enumerate(response.points, start=1)
-        }
-        candidate_points = {str(point.id): (point.payload or {}, float(point.score)) for point in response.points}
-        lexical_conditions = list(must_conditions)
-        lexical_points = self._lexical_candidates(
-            collection_name, "body", query, candidate_limit, lexical_conditions
-        )
-        title_points = self._lexical_candidates(
-            collection_name, "video_title", query, candidate_limit, lexical_conditions
-        )
-        lexical_points.update({point_id: point for point_id, point in title_points.items() if point_id not in lexical_points})
-        query_terms = set(_query_terms(query))
-        lexical_coverage_by_id = {}
-        for point_id, point in lexical_points.items():
-            candidate_points.setdefault(point_id, (point.payload or {}, 0.0))
-            payload = point.payload or {}
-            indexed_terms = set(_query_terms(
-                f"{payload.get('video_title', '')} {payload.get('body', payload.get('text', ''))}"
-            ))
-            lexical_coverage_by_id[point_id] = len(query_terms & indexed_terms) / max(1, len(query_terms))
-        lexical_rank_by_id = {
-            point_id: rank
-            for rank, (point_id, _) in enumerate(
-                sorted(lexical_coverage_by_id.items(), key=lambda item: item[1], reverse=True),
-                start=1,
-            )
-        }
-
-        results: List[Dict[str, Any]] = []
-        for payload, semantic_score in candidate_points.values():
-            start_val = float(payload.get("start", 0.0))
-            end_val = float(payload.get("end", 0.0))
-            link_sec_val = int(payload.get("link_sec", max(0, int(start_val) - 5)))
-            text = str(payload.get("text", ""))
-            body = str(payload.get("body", text))
-            title = str(payload.get("video_title", ""))
-            # Lightweight second-stage reranking: reward exact transcript and title
-            # term matches while retaining the dense cosine score as the dominant signal.
-            # Keep title matches useful for candidate ordering, but never let a
-            # title/profile match satisfy the transcript evidence cutoff.
-            transcript_tokens = set(_query_terms(body))
-            lexical = len(query_terms & transcript_tokens) / max(1, len(query_terms))
-            routing_tokens = set(_query_terms(title))
-            routing_lexical = len(query_terms & routing_tokens) / max(1, len(query_terms))
-            point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, str(payload.get("chunk_id", ""))))
-            dense_rank = dense_rank_by_id.get(point_id)
-            lexical_rank = lexical_rank_by_id.get(point_id)
-            profile_rank = profile_ranks.get(payload.get("video_id"))
-            fusion_score = (
-                0.50 * _normalized_rrf(dense_rank)
-                + 0.30 * _normalized_rrf(lexical_rank)
-                + 0.20 * _normalized_rrf(profile_rank)
-            )
-            # Keep an absolute relevance score for confidence cutoffs; rank fusion
-            # alone must not make an irrelevant top result look confident.
-            # Confidence is based only on the transcript chunk itself. Video
-            # profiles help order candidates but are not answer evidence.
-            confidence_score = 0.65 * semantic_score + 0.35 * lexical
-            rerank_score = 0.65 * fusion_score + 0.35 * confidence_score
-            if score_threshold is not None and semantic_score < score_threshold and confidence_score < score_threshold:
-                continue
-            results.append(
-                {
-                    "score": round(semantic_score, 4),
-                    "rerank_score": round(rerank_score, 4),
-                    "confidence_score": round(confidence_score, 4),
-                    "transcript_lexical_score": round(lexical, 4),
-                    "title_lexical_score": round(routing_lexical, 4),
-                    "fusion_score": round(fusion_score, 4),
-                    "profile_rank": profile_rank,
-                    "chunk_id": payload.get("chunk_id"),
-                    "text": text,
-                    "body": body,
-                    "start": start_val,
-                    "end": end_val,
-                    "link_sec": link_sec_val,
-                    "timestamp": payload.get("timestamp") or f"{int(start_val // 60):02d}:{int(start_val % 60):02d}",
-                    "duration": payload.get("duration", round(max(0.0, end_val - start_val), 2)),
-                    "video_id": payload.get("video_id"),
-                    "video_title": title,
-                    "video_url": payload.get("video_url"),
-                    "chunk_index": payload.get("chunk_index"),
-                }
-            )
-        results.sort(key=lambda item: (item["fusion_score"], item["confidence_score"]), reverse=True)
-        rerank_candidate_limit = min(max(limit * 3, 15), 60)
-        reranked = self._rerank_with_cross_encoder(query, results[:rerank_candidate_limit])
-        return _diversify_results(reranked, limit)
 
     def ingest_youtube_url(
         self,

@@ -11,11 +11,12 @@ YT-RAG helps a learner ask questions about one video or an entire YouTube playli
 - **Playlist registry:** `yt_videos` stores titles and metadata for fast routing across large playlists.
 - **Transcript evidence:** `yt_transcripts` stores segment-aligned, timestamped chunks. These chunks are the only factual answer source.
 - **Video profiles:** `yt_video_profiles` stores extractive summaries, topic tags and key moments for video discovery. Profiles may affect retrieval order, but must never be treated as answer evidence.
-- **Retrieval:** query-aware FastEmbed vectors, Qdrant dense search, exact-token lexical candidates, video-profile ranks and reciprocal rank fusion form the candidate list. Common English and Hinglish filler words are removed before lexical/profile matching. A local FastEmbed cross-encoder reranks the shortlist. A lexical MMR pass reduces near-duplicate transcript windows. Answer eligibility uses transcript-body lexical overlap plus dense similarity; title overlap may affect ordering but cannot pass the evidence cutoff. Exact transcript matches can rescue short concept queries only above a minimum dense-similarity floor.
+- **Retrieval:** query-aware FastEmbed vectors, Qdrant dense search, Qdrant BM25 text scoring on transcript bodies, exact-token candidates, video-profile ranks and reciprocal rank fusion form the candidate list. Common English and Hinglish filler words are removed before BM25/profile matching. A local FastEmbed cross-encoder reranks the shortlist. A lexical MMR pass reduces near-duplicate transcript windows. Grounded chat expands at most two qualifying seeds by one adjacent chunk on each side. Answer eligibility uses transcript-body lexical overlap plus dense similarity; title overlap may affect ordering but cannot pass the evidence cutoff. Exact transcript matches can rescue short concept queries only above a minimum dense-similarity floor.
+- **API structure:** `main.py` creates the app and applies cross-cutting middleware; `api/schemas.py` owns request validation; routers are grouped under health, ingestion, and retrieval. Backend capabilities live under `src/`; `src/retrieval.py` owns fusion, reranking, diversity, and neighbor expansion behavior inherited by `VectorStore`.
 - **Grounded chat:** recent chat history may resolve references but is not evidence. The answer prompt requires transcript support and citations. Answers without valid excerpt citations fail closed.
 - **Playlist ingestion:** titles are registered quickly; remaining videos enter a SQLite-backed per-video job queue. Queued and interrupted work resumes when the API starts, failures retry up to three times, and jobs expose per-video state. SQLite leases elect one queue worker across API processes that share the same local database file. Multi-host database sharing and cross-process JIT locking are not supported.
 - **Answer validation:** generated answers must cite every sentence or list item and every reference must point to a supplied transcript excerpt. Answers that fail citation coverage are refused.
-- **Operations:** `RERANKER_MODEL` controls the local reranker. Its model downloads on first use; set it to `none` to use rank fusion without the cross-encoder.
+- **Operations:** Qdrant BM25 text scoring requires Qdrant 1.20 or newer; the included Compose setup pins Qdrant 1.20.0. Existing body text is indexed in place, without re-embedding. `RERANKER_MODEL` controls the local reranker. Its model downloads on first use; set it to `none` to use rank fusion without the cross-encoder.
 - **API boundary:** ingestion URLs are restricted to supported HTTPS YouTube hosts and URL forms; request identifiers, limits, and collection/video/playlist identifiers are validated. Failures return safe messages while detailed exceptions stay in server logs. `/api/ready` reports Qdrant readiness separately from diagnostic health.
 - **Deployment security:** the API has no built-in user authentication or per-user isolation. Deploy behind an authenticated gateway before exposing it to untrusted users; CORS alone is not authentication.
 
@@ -31,6 +32,7 @@ YT-RAG helps a learner ask questions about one video or an entire YouTube playli
 7. Keep interactive search and chat from cancelling background playlist ingestion. Shared embedding operations are serialized for thread safety.
 8. Require a citation on every generated sentence/list item; citation coverage is a structural guardrail, not proof of semantic entailment.
 9. Persist playlist work per video; retry failures independently and make upserts idempotent so a restart cannot create duplicate transcript chunks.
+10. Neighbor expansion must remain in the same video and playlist scope. Expanded chunks keep their own timestamps and do not bypass the seed evidence cutoff.
 
 ## Quality evaluation
 
@@ -39,7 +41,7 @@ Use `apps/api/eval/eval_retrieval.py` with `apps/api/eval/golden.json`. The curr
 - Timestamp Hit@K: correct video and an overlapping expected timestamp window.
 - Video Hit@K: correct video appears in the top K.
 - Timestamp MRR@K: rewards placing the correct timestamp near the top.
-- Retrieval cutoff accuracy for cases marked `expect_refusal: true`. This measures the pre-LLM confidence guard, not the LLM refusal prompt.
+- Retrieval cutoff accuracy for cases marked `expect_refusal: true`. This measures the pre-LLM transcript evidence guard, not the LLM refusal prompt.
 - Optional per-case JSON output for comparing retrieval settings.
 - Timestamp Hit@K, video Hit@K and MRR grouped by `query_language` (defaults to `en`).
 

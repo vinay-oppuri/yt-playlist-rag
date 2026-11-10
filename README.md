@@ -2,6 +2,8 @@
 
 > An end-to-end Retrieval-Augmented Generation (RAG) system for YouTube playlists and technical video lectures. Ask questions in English or Hinglish, receive answers strictly grounded in transcript evidence, and jump directly to exact timestamped video moments.
 
+See [ARCHITECTURE_AND_INTERVIEW_GUIDE.md](ARCHITECTURE_AND_INTERVIEW_GUIDE.md) for the codebase map, end-to-end design decisions, current limitations, evaluation approach, and interview preparation.
+
 ---
 
 ## Architecture Overview
@@ -19,7 +21,7 @@ yt-playlist-rag/
 
 ### Core Technologies
 - **Backend**: FastAPI, `uv`, `fastembed` (`BAAI/bge-small-en-v1.5`), `google-genai` (`gemini-2.5-flash`), `yt-dlp`.
-- **Vector Database**: Qdrant (`http://localhost:6333`) containerized with persistent storage.
+- **Vector Database**: Qdrant `v1.20.0` (`http://localhost:6333`) containerized with persistent storage and BM25 text scoring.
 - **Reranker**: Local cross-encoder (`Xenova/ms-marco-MiniLM-L-6-v2`).
 - **Frontend**: Next.js, React, Tailwind CSS, Turborepo.
 
@@ -131,8 +133,10 @@ Open **`http://localhost:3001`** in your browser.
    - Matches questions against video metadata (`yt_videos`) to select the best lecture.
    - Retrieves semantic chunks from transcripts (`yt_transcripts`) with JIT fetching for unindexed videos.
 
-2. **Strict Hallucination Defense (3 Guardrails)**:
-   - **Guard 1 (Cosine Cutoff)**: If no chunks meet `MIN_SIMILARITY_SCORE`, the system refuses immediately without calling the LLM.
+2. **Hybrid Retrieval and Grounding**:
+   - Dense transcript retrieval and Qdrant BM25 are fused with RRF, followed by local cross-encoder reranking.
+   - Chat expands its strongest evidence with up to one neighboring timestamped chunk on each side; each chunk retains its own citation.
+   - If no transcript chunks meet the relevance cutoff, the system refuses immediately without calling the LLM.
    - **Guard 2 (Strict Prompting)**: Gemini is instructed to use *only* facts present in the excerpts, returning an exact refusal if insufficient.
    - **Guard 3 (Citation Filtering & Dynamic Renumbering)**: Only excerpts cited by the model are returned to the user, sequentially numbered `[1]`, `[2]`.
 

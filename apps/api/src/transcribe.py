@@ -9,6 +9,10 @@ import xml.etree.ElementTree as ET
 import httpx
 import yt_dlp
 
+from src.config import load_environment
+
+load_environment()
+
 # Set UTF-8 encoding for standard output on Windows
 if sys.platform == "win32":
     try:

@@ -1,20 +1,17 @@
 import logging
 import os
 from contextlib import nullcontext
-from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional
-from dotenv import load_dotenv
+
+from src.config import load_environment
+
+load_environment()
 
 logger = logging.getLogger("yt_rag.generator")
 
 from src.evidence import meets_transcript_evidence_cutoff
 from src.vector_store import get_vector_store
-
-# Load environment variables from apps/api/.env or workspace root .env
-env_path = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(dotenv_path=env_path)
-load_dotenv()  # fallback to current working directory
 
 REFUSAL_MESSAGE = "This topic was not covered in the indexed video lectures."
 MIN_SIMILARITY_SCORE = float(os.getenv("MIN_SIMILARITY_SCORE", "0.50"))
@@ -149,7 +146,8 @@ def build_excerpts_context(hits: List[Dict[str, Any]]) -> str:
         title = hit.get("video_title", "Video")
         time_str = hit.get("timestamp") or f"{int(hit.get('start', 0))}s"
         text = hit.get("body") or hit.get("text", "")
-        blocks.append(f'[{idx}] "{title}" @ {time_str}\n{text}')
+        context_label = " (adjacent transcript context)" if hit.get("is_neighbor") else ""
+        blocks.append(f'[{idx}] "{title}" @ {time_str}{context_label}\n{text}')
     return "\n\n".join(blocks)
 
 
@@ -279,7 +277,16 @@ def generate_answer(
         }
 
     # Format context for LLM
-    context_str = build_excerpts_context(qualifying_hits)
+    neighbor_hits = store.expand_neighbors(
+        qualifying_hits,
+        collection_name=collection_name,
+        max_seeds=2,
+        neighbors_each_side=1,
+        filter_video_id=filter_video_id,
+        filter_playlist_id=filter_playlist_id,
+    )
+    context_hits = qualifying_hits + neighbor_hits
+    context_str = build_excerpts_context(context_hits)
     conversation_context = _conversation_context(chat_history)
     context_prefix = f"{conversation_context}\n\n" if conversation_context else ""
     user_prompt = f"{context_prefix}EXCERPTS:\n{context_str}\n\nQUESTION: {clean_question}"
@@ -299,7 +306,7 @@ def generate_answer(
                 "score": h.get("score"),
                 "preview": (h.get("body") or h.get("text", ""))[:180].strip(),
             }
-            for i, h in enumerate(qualifying_hits)
+            for i, h in enumerate(context_hits)
         ]
         return {
             "answer": raw_answer,
@@ -307,6 +314,8 @@ def generate_answer(
             "grounded": False,
             "refused": False,
             "retrieved_count": len(raw_hits),
+            "qualifying_count": len(qualifying_hits),
+            "expanded_count": len(neighbor_hits),
             "provider": provider,
             "model": model,
             "retrieval_query": retrieval_query,
@@ -329,7 +338,7 @@ def generate_answer(
 
     # GUARD 3: Keep only citations actually cited by the LLM and renumber them.
     # Fail closed if the answer omitted citations or referenced an unknown excerpt.
-    final_answer, citations = filter_and_renumber_citations(raw_answer, qualifying_hits)
+    final_answer, citations = filter_and_renumber_citations(raw_answer, context_hits)
     if not citations:
         return {
             "answer": REFUSAL_MESSAGE,
@@ -338,6 +347,7 @@ def generate_answer(
             "refused": True,
             "retrieved_count": len(raw_hits),
             "qualifying_count": len(qualifying_hits),
+            "expanded_count": len(neighbor_hits),
             "reason": "The generated answer omitted sentence-level citations or cited invalid transcript evidence.",
             "provider": provider,
             "model": model,
@@ -352,6 +362,7 @@ def generate_answer(
         "refused": False,
         "retrieved_count": len(raw_hits),
         "qualifying_count": len(qualifying_hits),
+        "expanded_count": len(neighbor_hits),
         "provider": provider,
         "model": model,
         "retrieval_query": retrieval_query,
