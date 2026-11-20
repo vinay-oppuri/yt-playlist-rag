@@ -96,12 +96,20 @@ uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 Run accuracy evaluation benchmarks from this directory:
 
 ```powershell
-# Evaluate retrieval quality against golden test cases:
-uv run python eval/eval_retrieval.py --group strivers_a2z --json-out eval/results.json
+# Rebuild the reproducible datasets from reviewed labels and cached transcripts:
+uv run python eval/generate_eval_datasets.py
 
-# Evaluate answer generation:
-uv run python eval/eval_answers.py --group campusx_fastapi --json-out eval/answer_report.json
+# Retriever component evaluation (Qdrant required; no JIT by default):
+uv run python eval/eval_retrieval.py --group strivers_a2z --json-out eval/retriever_report.json
+
+# Generator component evaluation (frozen evidence; configured Gemini API required):
+uv run python eval/eval_generator.py --json-out eval/generator_report.json
+
+# End-to-end retrieval + generation evaluation (Qdrant and configured Gemini API required):
+uv run python eval/eval_pipeline.py --group campusx_fastapi --json-out eval/pipeline_report.json
 ```
+
+Generated refusal and adversarial examples are marked `review_status: "draft"` and skipped by default. Pass `--include-draft` to inspect them explicitly. Automated generator and pipeline checks validate refusal metadata and citation location/structure; they do not prove claim entailment, so review the saved report manually. Keep evaluation datasets free of secrets and user data.
 
 ---
 

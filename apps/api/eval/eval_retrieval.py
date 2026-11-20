@@ -1,4 +1,4 @@
-"""Measure retrieval rank, timestamp accuracy, and retrieval cutoff behavior.
+"""Component evaluation for retrieval rank, timestamps, and cutoff behavior.
 
 Usage from apps/api:
     uv run python eval/eval_retrieval.py --playlist-id YOUR_PLAYLIST_ID
@@ -55,6 +55,7 @@ def run_eval(
     json_out: Optional[str],
     strict: bool,
     min_hit_rate: float,
+    include_draft: bool = False,
 ) -> int:
     golden_file = Path(golden_path)
     if not golden_file.exists():
@@ -85,7 +86,9 @@ def run_eval(
 
     selected_cases = [
         case for case in cases
-        if isinstance(case, dict) and (group is None or case.get("group") == group)
+        if isinstance(case, dict)
+        and (group is None or case.get("group") == group)
+        and (include_draft or case.get("review_status") != "draft")
     ]
     runnable = [case for case in selected_cases if _is_runnable(case)]
     skipped = len(selected_cases) - len(runnable)
@@ -285,7 +288,8 @@ if __name__ == "__main__":
     parser.add_argument("--videos-collection", default="yt_videos", help="Video registry collection")
     parser.add_argument("--group", help="Run only this golden-set group, such as strivers_a2z")
     parser.add_argument("--playlist-id", help="Limit all cases to a playlist")
-    parser.add_argument("--golden", default="eval/golden.json", help="Golden JSON file")
+    parser.add_argument("--golden", default="eval/retriever.json", help="Retriever evaluation dataset")
+    parser.add_argument("--include-draft", action="store_true", help="Include generated cases that still need human review")
     parser.add_argument("--min-score", type=float, default=0.50, help="Confidence cutoff for expected-refusal cases")
     parser.add_argument("--enable-jit", action="store_true", help="Allow evaluation to transcribe missing videos")
     parser.add_argument("--disable-reranker", action="store_true", help="Use rank fusion without cross-encoder reranking")
@@ -309,4 +313,5 @@ if __name__ == "__main__":
         json_out=args.json_out,
         strict=args.strict,
         min_hit_rate=args.min_hit_rate,
+        include_draft=args.include_draft,
     ))

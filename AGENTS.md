@@ -36,7 +36,13 @@ YT-RAG helps a learner ask questions about one video or an entire YouTube playli
 
 ## Quality evaluation
 
-Use `apps/api/eval/eval_retrieval.py` with `apps/api/eval/golden.json`. The current golden set has 20 timestamp labels sourced from cached FastAPI and Striver transcripts: 2 in `campusx_fastapi` and 18 in `strivers_a2z`. Five Striver cases are Hinglish queries against English lecture captions; `query_language` labels the query, not the caption. This is a useful seed, not enough evidence to claim production accuracy; grow each group to at least 20 reviewed questions. The evaluator reports:
+Evaluation has three layers. Run `apps/api/eval/generate_eval_datasets.py` to build the reproducible datasets from existing labels and cached transcript segments.
+
+- **Retriever component:** `apps/api/eval/eval_retrieval.py` uses `apps/api/eval/retriever.json`; it measures timestamp/video Hit@K, MRR, and the pre-LLM refusal cutoff. It requires indexed Qdrant data and does not JIT transcribe by default.
+- **Generator component:** `apps/api/eval/eval_generator.py` uses frozen evidence in `apps/api/eval/generator.json`, bypassing retrieval. It calls the configured LLM and measures refusal output and citation structure/location.
+- **End-to-end pipeline:** `apps/api/eval/eval_pipeline.py` uses `apps/api/eval/pipeline.json` and exercises retrieval plus answer generation against Qdrant.
+
+The seed retrieval set has 20 timestamp labels sourced from cached FastAPI and Striver transcripts: 2 in `campusx_fastapi` and 18 in `strivers_a2z`. Five Striver cases are Hinglish queries against English lecture captions; `query_language` labels the query, not the caption. Treat this as a seed, not enough evidence to claim production accuracy; grow each group to at least 20 human-reviewed questions. Generated refusal/adversarial cases are marked `review_status: "draft"` and skipped by default until reviewed. The retrieval evaluator reports:
 
 - Timestamp Hit@K: correct video and an overlapping expected timestamp window.
 - Video Hit@K: correct video appears in the top K.
@@ -66,21 +72,18 @@ Example case format:
 }
 ```
 
-Run from `apps/api` after indexing the videos in the selected group:
+Run from `apps/api` after building the datasets and indexing the selected videos:
 
 ```powershell
 uv run python eval/eval_retrieval.py --group strivers_a2z --playlist-id PLAYLIST_ID --json-out eval/results.json
+uv run python eval/eval_retrieval.py --include-draft --playlist-id PLAYLIST_ID --json-out eval/refusal_report.json
+uv run python eval/eval_generator.py --json-out eval/generator_report.json
+uv run python eval/eval_pipeline.py --group campusx_fastapi --playlist-id PLAYLIST_ID --json-out eval/pipeline_report.json
 ```
 
 The cases are grounded in cached transcripts, but each target video must also be indexed in the selected Qdrant collection before its case can pass. Expand each group with manually verified paraphrases, follow-ups, details and refusal cases before claiming broad accuracy or tuning cutoffs and ranking weights.
 
-Generated-answer review cases live in `apps/api/eval/golden_answers.json`. Run `apps/api/eval/eval_answers.py` to generate answers and create a report with answer text, cited timestamps, expected claim checklist and blank human-review fields. Retrieval may call the configured LLM provider once per case when evidence passes the cutoff. The automatic pass only checks that the answer is marked grounded and cites the expected video/time. A person must review whether each claim is supported and whether its citation proves it.
-
-```powershell
-uv run python eval/eval_answers.py --group campusx_fastapi --json-out eval/answer_report.json
-```
-
-This command may make external LLM calls. JIT transcription and interruption of background ingestion are disabled by default. The referenced videos still need transcript vectors in Qdrant before the cases can produce useful results.
+Answerable generation examples are derived from existing labels and cached transcript windows. Generator evaluation may call Gemini once per case. Pipeline evaluation also needs indexed Qdrant transcripts and can call Gemini for cases that pass the evidence cutoff. Automated checks cover refusal output and citation structure/location only; a person must review claim support and citation entailment. Run draft examples deliberately with `--include-draft`, and review their labels before using their scores as benchmark results.
 
 ## Recommended next phases
 

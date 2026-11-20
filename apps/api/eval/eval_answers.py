@@ -1,4 +1,4 @@
-"""Generate answer examples and save a report for human grounding review.
+"""Run end-to-end retrieval-plus-generation pipeline evaluation.
 
 Running this script may make one request per case to the configured LLM when
 retrieval passes the evidence cutoff. It does not JIT transcribe videos or stop
@@ -47,6 +47,7 @@ def run_eval(
     enable_jit: bool,
     disable_reranker: bool,
     strict: bool,
+    include_draft: bool = False,
 ) -> int:
     source = Path(golden_path)
     try:
@@ -69,6 +70,7 @@ def run_eval(
         case for case in cases
         if isinstance(case, dict) and case.get("question")
         and (group is None or case.get("group") == group)
+        and (include_draft or case.get("review_status") != "draft")
     ]
     if not selected:
         print("[WARN] No answer cases selected.")
@@ -96,12 +98,16 @@ def run_eval(
             )
             citations = result.get("citations", [])
             citation_match = citation_matches(case, citations)
-            automated_pass = bool(
-                result.get("provider") not in (None, "none")
-                and result.get("grounded")
-                and not result.get("refused")
-                and citation_match
-            )
+            expected_refusal = case.get("expect_refusal") is True
+            if expected_refusal:
+                automated_pass = bool(result.get("refused") and not citations)
+            else:
+                automated_pass = bool(
+                    result.get("provider") not in (None, "none")
+                    and result.get("grounded")
+                    and not result.get("refused")
+                    and citation_match
+                )
             automated_passes += int(automated_pass)
             report_case = {
                 "question": question,
@@ -116,6 +122,7 @@ def run_eval(
                 "expected_video_id": case.get("expected_video_id"),
                 "expected_around_sec": case.get("expected_around_sec"),
                 "expected_claims": case.get("expected_claims", []),
+                "expected_refusal": expected_refusal,
                 "citations": citations,
                 "human_review": {
                     "factual_support": None,
@@ -161,8 +168,8 @@ def run_eval(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Review generated answer grounding and citations")
-    parser.add_argument("--golden", default="eval/golden_answers.json")
+    parser = argparse.ArgumentParser(description="Evaluate end-to-end retrieval and grounded answer generation")
+    parser.add_argument("--golden", default="eval/pipeline.json")
     parser.add_argument("--json-out", default="eval/answer_report.json")
     parser.add_argument("--group")
     parser.add_argument("--playlist-id")
@@ -173,6 +180,7 @@ if __name__ == "__main__":
     parser.add_argument("--enable-jit", action="store_true")
     parser.add_argument("--disable-reranker", action="store_true")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--include-draft", action="store_true", help="Include generated cases that still need human review")
     args = parser.parse_args()
     if args.top_k < 1 or not 0 <= args.min_score <= 1:
         parser.error("--top-k must be positive and --min-score must be between 0 and 1")
@@ -188,4 +196,5 @@ if __name__ == "__main__":
         enable_jit=args.enable_jit,
         disable_reranker=args.disable_reranker,
         strict=args.strict,
+        include_draft=args.include_draft,
     ))
