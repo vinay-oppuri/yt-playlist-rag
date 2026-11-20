@@ -93,23 +93,29 @@ uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 
 ## 4. Evaluation
 
+Install the optional DeepEval dependency before running LLM-backed metrics:
+
+```powershell
+uv sync --extra eval
+```
+
 Run accuracy evaluation benchmarks from this directory:
 
 ```powershell
 # Rebuild the reproducible datasets from reviewed labels and cached transcripts:
 uv run python eval/generate_eval_datasets.py
 
-# Retriever component evaluation (Qdrant required; no JIT by default):
+# Retriever component evaluation (Qdrant and Gemini key; no JIT by default):
 uv run python eval/eval_retrieval.py --group strivers_a2z --json-out eval/retriever_report.json
 
-# Generator component evaluation (frozen evidence; configured Gemini API required):
+# Generator component evaluation (frozen evidence; answer + judge LLM calls):
 uv run python eval/eval_generator.py --json-out eval/generator_report.json
 
-# End-to-end retrieval + generation evaluation (Qdrant and configured Gemini API required):
+# End-to-end retrieval + generation evaluation (Qdrant and answer + judge LLM calls):
 uv run python eval/eval_pipeline.py --group campusx_fastapi --json-out eval/pipeline_report.json
 ```
 
-Generated refusal and adversarial examples are marked `review_status: "draft"` and skipped by default. Pass `--include-draft` to inspect them explicitly. Automated generator and pipeline checks validate refusal metadata and citation location/structure; they do not prove claim entailment, so review the saved report manually. Keep evaluation datasets free of secrets and user data.
+Each answerable golden case includes a concise `reference_answer` grounded in the cached transcript, and generator fixtures carry the exact transcript excerpts used as evidence. DeepEval supplies contextual relevance/precision/recall for retrieval and faithfulness/answer relevance/reference alignment/citation faithfulness for generation, using the configured Gemini model. These are LLM-judge metrics; scores are heuristic, so review each report manually. Timestamp Hit@K/MRR and refusal cutoff remain deterministic project-specific checks because generic RAG metrics do not verify the exact video and timestamp. Use `--skip-deepeval` to run the deterministic retrieval checks or API generation path without metric calls. Generated refusal and adversarial examples are marked `review_status: "draft"` and skipped by default. Pass `--include-draft` to inspect them explicitly. Keep evaluation datasets free of secrets and user data.
 
 ---
 

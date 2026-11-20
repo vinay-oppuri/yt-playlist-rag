@@ -9,6 +9,8 @@
       "It helps with type or data validation."
     ],
     "group": "campusx_fastapi",
+    "reference_answer": "Pydantic helps build data models and perform type validation as well as complex data validation.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -21,6 +23,8 @@
       "3 is the largest number that divides both 9 and 12."
     ],
     "group": "strivers_a2z",
+    "reference_answer": "The GCD of 9 and 12 is 3 because 3 is the largest number that divides both.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -32,6 +36,8 @@
       "A collision occurs when multiple keys map to the same hash location."
     ],
     "group": "strivers_a2z",
+    "reference_answer": "A hash collision happens when multiple keys end up at the same hash value or index.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -44,6 +50,8 @@
       "Adjacent nodes must have different colors."
     ],
     "group": "strivers_a2z",
+    "reference_answer": "A graph is bipartite when it can be colored with two colors so adjacent nodes have different colors.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -56,6 +64,8 @@
       "A map can record values already seen."
     ],
     "group": "strivers_a2z",
+    "reference_answer": "For two sum, store values already seen in a map and check whether the complement needed for the target is present.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -68,6 +78,8 @@
       "Time complexity describes how running time grows with input size."
     ],
     "group": "strivers_a2z",
+    "reference_answer": "Elapsed seconds depend on the computer and its configuration. Time complexity describes how running time grows with input size.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {

@@ -16,3 +16,8 @@ dependencies = [
     "youtube-transcript-api",
     "yt-dlp>=2026.8.19",
 ]
+
+[project.optional-dependencies]
+eval = [
+    "deepeval>=4.3.4,<5.0.0",
+]

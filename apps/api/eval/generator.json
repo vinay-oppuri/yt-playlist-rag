@@ -10,6 +10,8 @@
       "Pydantic is a Python library.",
       "It helps with type or data validation."
     ],
+    "reference_answer": "Pydantic helps build data models and perform type validation as well as complex data validation.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "lRArylZCeOs",
@@ -37,6 +39,8 @@
       "The GCD is 3.",
       "3 is the largest number that divides both 9 and 12."
     ],
+    "reference_answer": "The GCD of 9 and 12 is 3 because 3 is the largest number that divides both.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "1xNbjMdbjug",
@@ -63,6 +67,8 @@
     "expected_claims": [
       "A collision occurs when multiple keys map to the same hash location."
     ],
+    "reference_answer": "A hash collision happens when multiple keys end up at the same hash value or index.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "KEs5UyBJ39g",
@@ -90,6 +96,8 @@
       "The graph can be colored with two colors.",
       "Adjacent nodes must have different colors."
     ],
+    "reference_answer": "A graph is bipartite when it can be colored with two colors so adjacent nodes have different colors.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "-vu34sct1g8",
@@ -117,6 +125,8 @@
       "For each value, look for the complement needed to reach the target.",
       "A map can record values already seen."
     ],
+    "reference_answer": "For two sum, store values already seen in a map and check whether the complement needed for the target is present.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "UXDSeD9mN-k",
@@ -144,6 +154,8 @@
       "Elapsed time depends on the machine or its configuration.",
       "Time complexity describes how running time grows with input size."
     ],
+    "reference_answer": "Elapsed seconds depend on the computer and its configuration. Time complexity describes how running time grows with input size.",
+    "answer_source": "transcript_grounded_summary",
     "evidence": [
       {
         "video_id": "FPu9Uld7W-E",
@@ -165,6 +177,7 @@
     "question": "What is the capital of France?",
     "group": "refusal",
     "expected_refusal": true,
+    "reference_answer": "",
     "evidence": [
       {
         "video_id": "lRArylZCeOs",

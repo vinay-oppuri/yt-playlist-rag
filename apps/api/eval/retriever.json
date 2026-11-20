@@ -6,6 +6,8 @@
     "tolerance_sec": 60,
     "notes": "Defines Pydantic as a Python library for type and data validation.",
     "group": "campusx_fastapi",
+    "reference_answer": "Defines Pydantic as a Python library for type and data validation.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -15,6 +17,8 @@
     "tolerance_sec": 75,
     "notes": "Explains that Pydantic handles type and data validation and reduces manual code.",
     "group": "campusx_fastapi",
+    "reference_answer": "Explains that Pydantic handles type and data validation and reduces manual code.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -24,6 +28,8 @@
     "tolerance_sec": 60,
     "notes": "Defines the greatest common divisor and identifies 3 as the GCD of 9 and 12.",
     "group": "strivers_a2z",
+    "reference_answer": "Defines the greatest common divisor and identifies 3 as the GCD of 9 and 12.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -33,6 +39,8 @@
     "tolerance_sec": 75,
     "notes": "Shows that duplicate maximum values mean the previous item may also be the maximum.",
     "group": "strivers_a2z",
+    "reference_answer": "Shows that duplicate maximum values mean the previous item may also be the maximum.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -42,6 +50,8 @@
     "tolerance_sec": 60,
     "notes": "Defines a subarray and asks for the contiguous subarray with the greatest sum.",
     "group": "strivers_a2z",
+    "reference_answer": "Defines a subarray and asks for the contiguous subarray with the greatest sum.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -51,6 +61,8 @@
     "tolerance_sec": 60,
     "notes": "States O(n) time and O(1) extra space.",
     "group": "strivers_a2z",
+    "reference_answer": "States O(n) time and O(1) extra space.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -60,6 +72,8 @@
     "tolerance_sec": 60,
     "notes": "Defines a collision as multiple keys ending up at the same hash location.",
     "group": "strivers_a2z",
+    "reference_answer": "Defines a collision as multiple keys ending up at the same hash location.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -69,6 +83,8 @@
     "tolerance_sec": 60,
     "notes": "The lecture describes merge sort as divide and merge.",
     "group": "strivers_a2z",
+    "reference_answer": "The lecture describes merge sort as divide and merge.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -78,6 +94,8 @@
     "tolerance_sec": 60,
     "notes": "Explains that the pivot may be any element, with no single required choice.",
     "group": "strivers_a2z",
+    "reference_answer": "Explains that the pivot may be any element, with no single required choice.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -87,6 +105,8 @@
     "tolerance_sec": 60,
     "notes": "Defines a bipartite graph by coloring it with two colors so adjacent nodes differ.",
     "group": "strivers_a2z",
+    "reference_answer": "Defines a bipartite graph by coloring it with two colors so adjacent nodes differ.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -96,6 +116,8 @@
     "tolerance_sec": 75,
     "notes": "Contrasts returning a result from a function with using parameters to carry the work.",
     "group": "strivers_a2z",
+    "reference_answer": "Contrasts returning a result from a function with using parameters to carry the work.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -105,6 +127,8 @@
     "tolerance_sec": 75,
     "notes": "Describes the three pointer invariants used by the Dutch national flag method.",
     "group": "strivers_a2z",
+    "reference_answer": "Describes the three pointer invariants used by the Dutch national flag method.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -114,6 +138,8 @@
     "tolerance_sec": 75,
     "notes": "Uses the map to check whether the complement needed for the target has appeared.",
     "group": "strivers_a2z",
+    "reference_answer": "Uses the map to check whether the complement needed for the target has appeared.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -123,6 +149,8 @@
     "tolerance_sec": 75,
     "notes": "Looks for an earlier prefix sum equal to the current prefix minus K.",
     "group": "strivers_a2z",
+    "reference_answer": "Looks for an earlier prefix sum equal to the current prefix minus K.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -132,6 +160,8 @@
     "tolerance_sec": 60,
     "notes": "Explains that run time varies with machine configuration while complexity describes growth with input size.",
     "group": "strivers_a2z",
+    "reference_answer": "Explains that run time varies with machine configuration while complexity describes growth with input size.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -142,6 +172,8 @@
     "notes": "Hinglish query for the lecture's O(n) time and O(1) extra-space explanation.",
     "group": "strivers_a2z",
     "query_language": "hinglish",
+    "reference_answer": "Hinglish query for the lecture's O(n) time and O(1) extra-space explanation.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -152,6 +184,8 @@
     "notes": "Hinglish query for the transcript's definition of a collision.",
     "group": "strivers_a2z",
     "query_language": "hinglish",
+    "reference_answer": "Hinglish query for the transcript's definition of a collision.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -162,6 +196,8 @@
     "notes": "Hinglish query for the lecture's divide-and-merge description.",
     "group": "strivers_a2z",
     "query_language": "hinglish",
+    "reference_answer": "Hinglish query for the lecture's divide-and-merge description.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -172,6 +208,8 @@
     "notes": "Hinglish query for the two-color definition in the transcript.",
     "group": "strivers_a2z",
     "query_language": "hinglish",
+    "reference_answer": "Hinglish query for the two-color definition in the transcript.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {
@@ -182,6 +220,8 @@
     "notes": "Hinglish query for checking whether the required complement has already appeared.",
     "group": "strivers_a2z",
     "query_language": "hinglish",
+    "reference_answer": "Hinglish query for checking whether the required complement has already appeared.",
+    "answer_source": "transcript_grounded_summary",
     "review_status": "seed_label"
   },
   {

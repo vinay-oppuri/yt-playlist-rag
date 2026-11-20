@@ -38,9 +38,11 @@ YT-RAG helps a learner ask questions about one video or an entire YouTube playli
 
 Evaluation has three layers. Run `apps/api/eval/generate_eval_datasets.py` to build the reproducible datasets from existing labels and cached transcript segments.
 
-- **Retriever component:** `apps/api/eval/eval_retrieval.py` uses `apps/api/eval/retriever.json`; it measures timestamp/video Hit@K, MRR, and the pre-LLM refusal cutoff. It requires indexed Qdrant data and does not JIT transcribe by default.
-- **Generator component:** `apps/api/eval/eval_generator.py` uses frozen evidence in `apps/api/eval/generator.json`, bypassing retrieval. It calls the configured LLM and measures refusal output and citation structure/location.
-- **End-to-end pipeline:** `apps/api/eval/eval_pipeline.py` uses `apps/api/eval/pipeline.json` and exercises retrieval plus answer generation against Qdrant.
+- **Retriever component:** `apps/api/eval/eval_retrieval.py` uses `apps/api/eval/retriever.json`; it measures timestamp/video Hit@K, MRR, the pre-LLM refusal cutoff, and DeepEval contextual relevance, precision, and recall. It requires indexed Qdrant data and does not JIT transcribe by default.
+- **Generator component:** `apps/api/eval/eval_generator.py` uses frozen evidence and transcript-derived `reference_answer` fields in `apps/api/eval/generator.json`, bypassing retrieval. DeepEval measures faithfulness, answer relevance, reference alignment, and citation faithfulness; citation structure/location and refusal output are reported separately.
+- **End-to-end pipeline:** `apps/api/eval/eval_pipeline.py` uses `apps/api/eval/pipeline.json`, including reference answers, and exercises retrieval plus answer generation against Qdrant. It also reports DeepEval generator metrics against the cited transcript excerpts.
+
+Install the optional evaluation dependency with `uv sync --extra eval`. Evaluation metrics use `GEMINI_API_KEY` and `GEMINI_MODEL` and may make multiple provider calls per case. DeepEval metrics are heuristic and need human review. Keep deterministic timestamp Hit@K/MRR and refusal-cutoff checks: generic RAG metrics do not verify the exact correct video/time needed for YouTube citations.
 
 The seed retrieval set has 20 timestamp labels sourced from cached FastAPI and Striver transcripts: 2 in `campusx_fastapi` and 18 in `strivers_a2z`. Five Striver cases are Hinglish queries against English lecture captions; `query_language` labels the query, not the caption. Treat this as a seed, not enough evidence to claim production accuracy; grow each group to at least 20 human-reviewed questions. Generated refusal/adversarial cases are marked `review_status: "draft"` and skipped by default until reviewed. The retrieval evaluator reports:
 
@@ -83,7 +85,7 @@ uv run python eval/eval_pipeline.py --group campusx_fastapi --playlist-id PLAYLI
 
 The cases are grounded in cached transcripts, but each target video must also be indexed in the selected Qdrant collection before its case can pass. Expand each group with manually verified paraphrases, follow-ups, details and refusal cases before claiming broad accuracy or tuning cutoffs and ranking weights.
 
-Answerable generation examples are derived from existing labels and cached transcript windows. Generator evaluation may call Gemini once per case. Pipeline evaluation also needs indexed Qdrant transcripts and can call Gemini for cases that pass the evidence cutoff. Automated checks cover refusal output and citation structure/location only; a person must review claim support and citation entailment. Run draft examples deliberately with `--include-draft`, and review their labels before using their scores as benchmark results.
+Answerable examples carry a concise transcript-grounded reference answer alongside the question. Generator evaluation uses frozen cached transcript segments as factual evidence and DeepEval metrics to score faithfulness, relevance, and alignment. Pipeline evaluation also needs indexed Qdrant transcripts. The number of provider calls depends on the selected DeepEval metrics. Scores are heuristic; a person must review claim support and citation entailment. Run draft examples deliberately with `--include-draft`, and review their labels before using their scores as benchmark results.
 
 ## Recommended next phases
 

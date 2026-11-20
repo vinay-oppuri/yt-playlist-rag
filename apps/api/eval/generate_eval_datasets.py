@@ -71,7 +71,10 @@ def build_datasets() -> None:
     retrieval = _read_json(EVAL_DIR / "golden.json")
     answers = _read_json(EVAL_DIR / "golden_answers.json")
 
-    retriever_cases = [dict(case, review_status=case.get("review_status", "seed_label")) for case in retrieval]
+    retriever_cases = [
+        dict(case, review_status=case.get("review_status", "seed_label"))
+        for case in retrieval
+    ]
     retriever_cases.extend(dict(case) for case in REFUSAL_CASES)
     _write_json(EVAL_DIR / "retriever.json", retriever_cases)
 
@@ -81,6 +84,9 @@ def build_datasets() -> None:
 
     generator_cases = []
     for index, case in enumerate(answers, start=1):
+        reference_answer = str(case.get("reference_answer", "")).strip()
+        if not reference_answer:
+            raise ValueError(f"Answer case {index} is missing its transcript-derived reference_answer")
         generator_cases.append({
             "case_id": f"frozen-answer-{index:03d}",
             "question": case["question"],
@@ -89,6 +95,8 @@ def build_datasets() -> None:
             "expected_around_sec": case["expected_around_sec"],
             "tolerance_sec": case.get("tolerance_sec", 60),
             "expected_claims": case.get("expected_claims", []),
+            "reference_answer": reference_answer,
+            "answer_source": case.get("answer_source", "transcript_grounded_summary"),
             "evidence": _freeze_evidence(case),
             "review_status": "seed_label",
             "review_note": "Frozen from cached transcript around the existing labeled timestamp; generated claims still require human review.",
@@ -99,6 +107,7 @@ def build_datasets() -> None:
         "question": "What is the capital of France?",
         "group": "refusal",
         "expected_refusal": True,
+        "reference_answer": "",
         "evidence": _freeze_evidence(answers[0]),
         "review_status": "draft",
         "review_note": "Uses unrelated cached lecture evidence; review refusal behavior and scope before benchmark use.",

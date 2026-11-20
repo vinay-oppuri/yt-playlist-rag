@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.vector_store import get_vector_store
 from src.evidence import meets_transcript_evidence_cutoff
+from eval.deepeval_metrics import build_metrics, measure_case, metric_means
 
 
 def _is_timestamp_hit(result: Dict[str, Any], expected_sec: int, tolerance_sec: int) -> bool:
@@ -56,6 +57,7 @@ def run_eval(
     strict: bool,
     min_hit_rate: float,
     include_draft: bool = False,
+    skip_deepeval: bool = False,
 ) -> int:
     golden_file = Path(golden_path)
     if not golden_file.exists():
@@ -102,6 +104,11 @@ def run_eval(
     store = get_vector_store()
     if disable_reranker:
         store._reranker_model_name = "none"
+    try:
+        deepeval_metrics = {} if skip_deepeval else build_metrics("retriever")
+    except RuntimeError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
 
     relevant_cases = 0
     refusal_cases = 0
@@ -110,6 +117,7 @@ def run_eval(
     reciprocal_ranks: List[float] = []
     refusal_correct = 0
     reports: List[Dict[str, Any]] = []
+    deepeval_measurements: List[Dict[str, Any]] = []
     language_metrics: Dict[str, Dict[str, Any]] = {}
 
     print(
@@ -142,6 +150,27 @@ def run_eval(
             meets_transcript_evidence_cutoff(hit, min_score)
             for hit in results
         )
+
+        case_deepeval = {}
+        if deepeval_metrics:
+            from deepeval.test_case import LLMTestCase
+
+            reference_answer = str(case.get("reference_answer", "")).strip()
+            test_case_data = {
+                "input": question,
+                "actual_output": reference_answer or "No answer is expected for this refusal case.",
+                "retrieval_context": [str(hit.get("body", "")) for hit in results],
+            }
+            if reference_answer and not case.get("expect_refusal"):
+                test_case_data["expected_output"] = reference_answer
+                selected_metrics = deepeval_metrics
+            else:
+                selected_metrics = {
+                    "contextual_relevancy": deepeval_metrics["contextual_relevancy"]
+                }
+            case_deepeval = measure_case(selected_metrics, LLMTestCase(**test_case_data))
+            if case_deepeval:
+                deepeval_measurements.append(case_deepeval)
 
         if expected_refusal:
             refusal_cases += 1
@@ -203,6 +232,8 @@ def run_eval(
             "video_rank": video_rank if not expected_refusal else None,
             "timestamp_rank": timestamp_rank if not expected_refusal else None,
             "max_confidence": round(max_confidence, 4),
+            "reference_answer": case.get("reference_answer", ""),
+            "deepeval_metrics": case_deepeval,
             "results": [
                 {
                     "video_id": hit.get("video_id"),
@@ -267,6 +298,7 @@ def run_eval(
             "skipped_cases": skipped,
             "by_query_language": metrics_by_language,
         },
+        "deepeval_metric_means": metric_means(deepeval_measurements),
         "cases": reports,
     }
     if json_out:
@@ -290,6 +322,7 @@ if __name__ == "__main__":
     parser.add_argument("--playlist-id", help="Limit all cases to a playlist")
     parser.add_argument("--golden", default="eval/retriever.json", help="Retriever evaluation dataset")
     parser.add_argument("--include-draft", action="store_true", help="Include generated cases that still need human review")
+    parser.add_argument("--skip-deepeval", action="store_true", help="Skip DeepEval LLM metrics and run only deterministic rank/cutoff metrics")
     parser.add_argument("--min-score", type=float, default=0.50, help="Confidence cutoff for expected-refusal cases")
     parser.add_argument("--enable-jit", action="store_true", help="Allow evaluation to transcribe missing videos")
     parser.add_argument("--disable-reranker", action="store_true", help="Use rank fusion without cross-encoder reranking")
@@ -314,4 +347,5 @@ if __name__ == "__main__":
         strict=args.strict,
         min_hit_rate=args.min_hit_rate,
         include_draft=args.include_draft,
+        skip_deepeval=args.skip_deepeval,
     ))

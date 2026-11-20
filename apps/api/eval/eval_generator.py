@@ -2,7 +2,7 @@
 
 This is a component evaluation: it bypasses retrieval and feeds fixed evidence
 to the same prompt, model dispatcher, and citation validator used by the API.
-The configured LLM is called once for each non-draft case.
+DeepEval then scores answer faithfulness, question relevance, and reference alignment.
 
 Run from apps/api:
     uv run python eval/eval_generator.py --json-out eval/generator_report.json
@@ -23,6 +23,7 @@ from src.generator import (
     dispatch_llm,
     filter_and_renumber_citations,
 )
+from eval.deepeval_metrics import build_metrics, measure_case, metric_means
 
 
 def _is_expected_citation(case: Dict[str, Any], citations: List[Dict[str, Any]]) -> bool:
@@ -38,7 +39,13 @@ def _is_expected_citation(case: Dict[str, Any], citations: List[Dict[str, Any]])
     )
 
 
-def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) -> int:
+def run_eval(
+    dataset: str,
+    output: str,
+    group: str | None,
+    include_draft: bool,
+    skip_deepeval: bool = False,
+) -> int:
     source = Path(dataset)
     try:
         cases = json.loads(source.read_text(encoding="utf-8"))
@@ -61,6 +68,12 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
         print("[WARN] No generator cases selected.")
         return 0
 
+    try:
+        metrics = {} if skip_deepeval else build_metrics("generator")
+    except RuntimeError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
+
     reports = []
     passes = 0
     expected_answerable = 0
@@ -68,6 +81,7 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
     expected_citation_matches = 0
     expected_refusals = 0
     correct_refusals = 0
+    measurements = []
     for index, case in enumerate(selected, start=1):
         evidence = case["evidence"]
         expected_refusal = case.get("expected_refusal") is True
@@ -82,6 +96,34 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
             citation_structure_valid += int(bool(citations))
             expected_citation_matches += int(citation_ok and not expected_refusal)
             correct_refusals += int(refusal_returned and expected_refusal)
+            metric_results = {}
+            if metrics and not expected_refusal and provider not in (None, "none"):
+                from deepeval.test_case import LLMTestCase
+
+                citation_context = []
+                for citation in sorted(citations, key=lambda item: item.get("citation_index", 0)):
+                    matched_evidence = next((
+                        item for item in evidence
+                        if item.get("video_id") == citation.get("video_id")
+                        and int(item.get("link_sec", item.get("start", 0)))
+                        == int(citation.get("start_sec", 0))
+                    ), None)
+                    citation_context.append(
+                        str((matched_evidence or {}).get("body") or citation.get("preview", ""))
+                    )
+
+                test_case = LLMTestCase(
+                    input=case["question"],
+                    actual_output=normalized_answer or raw_answer,
+                    expected_output=case.get("reference_answer", ""),
+                    retrieval_context=citation_context,
+                )
+                metric_results = measure_case(metrics, test_case) if metrics else {}
+                if metric_results:
+                    measurements.append(metric_results)
+            deepeval_pass = bool(metric_results) and all(
+                value.get("success") is True for value in metric_results.values()
+            )
             passed = (
                 refusal_returned
                 if expected_refusal
@@ -89,6 +131,7 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
                 and bool(normalized_answer)
                 and bool(citations)
                 and citation_ok
+                and (skip_deepeval or deepeval_pass)
             )
             report = {
                 "case_id": case.get("case_id"),
@@ -103,7 +146,10 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
                 "expected_citation_match": citation_ok,
                 "passed_automated_checks": passed,
                 "expected_claims": case.get("expected_claims", []),
+                "reference_answer": case.get("reference_answer", ""),
+                "answer_source": case.get("answer_source"),
                 "citations": citations,
+                "deepeval_metrics": metric_results,
                 "human_review": {"factual_support": None, "citation_entailment": None, "notes": ""},
             }
         except Exception as exc:
@@ -140,8 +186,9 @@ def run_eval(dataset: str, output: str, group: str | None, include_draft: bool) 
             "answerable_cases": expected_answerable,
             "refusal_cases": expected_refusals,
         },
+        "deepeval_metric_means": metric_means(measurements),
         "limitations": [
-            "Automated checks measure refusal text and citation structure/location, not semantic entailment.",
+            "DeepEval scores are heuristic and are not proof of semantic entailment.",
             "A person must review each factual claim and whether its citation supports it.",
         ],
         "cases": reports,
@@ -156,5 +203,6 @@ if __name__ == "__main__":
     parser.add_argument("--json-out", default="eval/generator_report.json")
     parser.add_argument("--group")
     parser.add_argument("--include-draft", action="store_true")
+    parser.add_argument("--skip-deepeval", action="store_true", help="Skip DeepEval metrics (useful for testing generation without metric calls)")
     args = parser.parse_args()
-    raise SystemExit(run_eval(args.dataset, args.json_out, args.group, args.include_draft))
+    raise SystemExit(run_eval(args.dataset, args.json_out, args.group, args.include_draft, args.skip_deepeval))

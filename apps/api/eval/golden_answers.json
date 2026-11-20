@@ -8,7 +8,9 @@
       "Pydantic is a Python library.",
       "It helps with type or data validation."
     ],
-    "group": "campusx_fastapi"
+    "group": "campusx_fastapi",
+    "reference_answer": "Pydantic helps build data models and perform type validation as well as complex data validation.",
+    "answer_source": "transcript_grounded_summary"
   },
   {
     "question": "What is the GCD of 9 and 12, and why?",
@@ -19,7 +21,9 @@
       "The GCD is 3.",
       "3 is the largest number that divides both 9 and 12."
     ],
-    "group": "strivers_a2z"
+    "group": "strivers_a2z",
+    "reference_answer": "The GCD of 9 and 12 is 3 because 3 is the largest number that divides both.",
+    "answer_source": "transcript_grounded_summary"
   },
   {
     "question": "What is a hash collision?",
@@ -29,7 +33,9 @@
     "expected_claims": [
       "A collision occurs when multiple keys map to the same hash location."
     ],
-    "group": "strivers_a2z"
+    "group": "strivers_a2z",
+    "reference_answer": "A hash collision happens when multiple keys end up at the same hash value or index.",
+    "answer_source": "transcript_grounded_summary"
   },
   {
     "question": "When is a graph bipartite according to the two-color rule?",
@@ -40,7 +46,9 @@
       "The graph can be colored with two colors.",
       "Adjacent nodes must have different colors."
     ],
-    "group": "strivers_a2z"
+    "group": "strivers_a2z",
+    "reference_answer": "A graph is bipartite when it can be colored with two colors so adjacent nodes have different colors.",
+    "answer_source": "transcript_grounded_summary"
   },
   {
     "question": "How does a hash map help solve two sum?",
@@ -51,7 +59,9 @@
       "For each value, look for the complement needed to reach the target.",
       "A map can record values already seen."
     ],
-    "group": "strivers_a2z"
+    "group": "strivers_a2z",
+    "reference_answer": "For two sum, store values already seen in a map and check whether the complement needed for the target is present.",
+    "answer_source": "transcript_grounded_summary"
   },
   {
     "question": "Why is time complexity not the number of seconds a program takes?",
@@ -62,6 +72,8 @@
       "Elapsed time depends on the machine or its configuration.",
       "Time complexity describes how running time grows with input size."
     ],
-    "group": "strivers_a2z"
+    "group": "strivers_a2z",
+    "reference_answer": "Elapsed seconds depend on the computer and its configuration. Time complexity describes how running time grows with input size.",
+    "answer_source": "transcript_grounded_summary"
   }
 ]
