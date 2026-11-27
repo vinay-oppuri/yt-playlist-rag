@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { apiFetch } from "../../lib/api";
-import { API_BASE_URL } from "../../lib/env";
-import { IngestedVideo } from "./IngestionBar";
+import { apiFetch } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/env";
+import { IngestedVideo } from "@/modules/ingest/server/actions/types";
 
 interface DashboardViewProps {
   videos: IngestedVideo[];
@@ -222,19 +222,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             )}
           </div>
-          {ingestionActionError && <p role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem" }}>{ingestionActionError}</p>}
+          {ingestionActionError && <p role="alert" style={{ color: "var(--danger-text)", fontSize: "0.8rem" }}>{ingestionActionError}</p>}
           <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
             {ingestionJobs.map((job) => {
               const progress = job.total ? Math.round((job.completed / job.total) * 100) : 0;
               const failedItems = job.failed_items || [];
               return (
-                <div key={job.job_id} style={{ padding: 14, borderRadius: 12, background: "rgba(255,255,255,0.035)", border: "1px solid var(--border-subtle)" }}>
+                <div key={job.job_id} style={{ padding: 14, borderRadius: 12, background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", fontSize: "0.82rem" }}>
                     <strong>{job.playlist_title || "Playlist ingestion"}</strong>
                     <span style={{ color: "var(--text-muted)" }}>{job.status.replaceAll("_", " ")} · {job.completed}/{job.total} videos · {progress}%</span>
                   </div>
-                  <div style={{ height: 6, marginTop: 10, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-                    <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(90deg, #6366f1, #a78bfa)", transition: "width 0.3s ease" }} />
+                  <div style={{ height: 6, marginTop: 10, borderRadius: 999, background: "var(--border-subtle)", overflow: "hidden" }}>
+                    <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(90deg, var(--primary), var(--primary-lavender))", transition: "width 0.3s ease" }} />
                   </div>
                   <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8, color: "var(--text-dim)", fontSize: "0.72rem" }}>
                     <span>Queued {job.counts.queued || 0}</span>
@@ -245,7 +245,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                   {failedItems.slice(0, 3).map((item) => (
                     <div key={item.video_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8, fontSize: "0.76rem" }}>
-                      <span title={item.error || undefined} style={{ color: "#fca5a5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}: {item.error || "Indexing failed"}</span>
+                      <span title={item.error || undefined} style={{ color: "var(--danger-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}: {item.error || "Indexing failed"}</span>
                       <button className="btn-secondary" onClick={() => void retryVideo(job.job_id, item.video_id)}>Retry</button>
                     </div>
                   ))}
@@ -602,11 +602,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: "32px",
     height: "32px",
     borderRadius: "8px",
-    background: "rgba(255, 255, 255, 0.04)",
+    background: "var(--accent-soft)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    color: "#a5b4fc",
+    color: "var(--accent-text)",
   },
   statValue: {
     fontSize: "2rem",
@@ -627,7 +627,8 @@ const styles: { [key: string]: React.CSSProperties } = {
   codeTag: {
     fontFamily: "var(--font-mono)",
     fontSize: "0.72rem",
-    background: "rgba(255, 255, 255, 0.06)",
+    background: "var(--surface-subtle)",
+    border: "1px solid var(--border-subtle)",
     padding: "1px 5px",
     borderRadius: "4px",
   },
@@ -638,7 +639,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: "center",
     gap: "20px",
     flexWrap: "wrap",
-    background: "linear-gradient(135deg, rgba(20, 24, 40, 0.85) 0%, rgba(30, 20, 45, 0.85) 100%)",
+    background: "var(--surface-banner)",
   },
   bannerLeft: {
     display: "flex",
@@ -710,9 +711,10 @@ const styles: { [key: string]: React.CSSProperties } = {
   playlistContainerCard: {
     padding: "0",
     overflow: "hidden",
-    borderRadius: "var(--radius-lg)",
+    borderRadius: "16px",
     border: "1px solid var(--border-subtle)",
-    background: "rgba(18, 22, 36, 0.75)",
+    background: "var(--bg-card)",
+    boxShadow: "var(--shadow-sm)",
   },
   playlistBanner: {
     padding: "24px",
@@ -721,7 +723,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: "center",
     gap: "24px",
     flexWrap: "wrap",
-    background: "linear-gradient(135deg, rgba(30, 27, 75, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%)",
+    background: "var(--surface-banner)",
     borderBottom: "1px solid var(--border-subtle)",
   },
   playlistBannerLeft: {
@@ -797,8 +799,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: "flex",
     alignItems: "center",
     gap: "8px",
-    background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
-    boxShadow: "0 4px 15px rgba(99, 102, 241, 0.35)",
+    background: "var(--primary)",
+    boxShadow: "0 4px 14px var(--primary-glow)",
   },
   explorePlaylistBtn: {
     padding: "12px 16px",
@@ -841,9 +843,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     paddingRight: "6px",
   },
   lectureCard: {
-    background: "rgba(255, 255, 255, 0.03)",
+    background: "var(--bg-surface)",
     border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-md)",
+    borderRadius: "12px",
     overflow: "hidden",
     cursor: "pointer",
     display: "flex",
@@ -853,7 +855,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   lectureThumbWrapper: {
     position: "relative",
     aspectRatio: "16 / 9",
-    background: "#0c0e17",
+    background: "var(--surface-subtle)",
     overflow: "hidden",
   },
   lectureThumbImg: {
@@ -933,7 +935,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   thumbWrapper: {
     position: "relative",
     aspectRatio: "16 / 9",
-    background: "#0c0e17",
+    background: "var(--surface-subtle)",
     overflow: "hidden",
   },
   thumbImg: {
@@ -1005,8 +1007,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     flexDirection: "column",
     gap: "12px",
     padding: "20px",
-    background: "rgba(255, 255, 255, 0.02)",
-    borderRadius: "var(--radius-lg)",
+    background: "var(--bg-card)",
+    borderRadius: "16px",
     border: "1px solid var(--border-subtle)",
   },
   discoveryHeader: {

@@ -78,10 +78,7 @@ class IngestionQueue:
     @contextmanager
     def _connection(self) -> Iterator[Any]:
         if self.use_postgres:
-            from psycopg.rows import dict_row
-
             with pg_connection() as connection:
-                connection.row_factory = dict_row
                 try:
                     yield connection
                     connection.commit()
@@ -102,8 +99,10 @@ class IngestionQueue:
 
     def _exec(self, connection: Any, query: str, params: Sequence[Any] = ()) -> Any:
         if self.use_postgres:
+            from psycopg.rows import dict_row
+
             pg_query = query.replace("?", "%s")
-            cursor = connection.cursor()
+            cursor = connection.cursor(row_factory=dict_row)
             cursor.execute(pg_query, params)
             return cursor
         return connection.execute(query, params)

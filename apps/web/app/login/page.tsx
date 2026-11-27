@@ -1,5 +1,5 @@
-import { AuthForm } from "../components/AuthForm";
+import { AuthView } from "@/modules/auth/ui/views/AuthView";
 
 export default function LoginPage() {
-  return <AuthForm mode="login" />;
+  return <AuthView mode="login" />;
 }

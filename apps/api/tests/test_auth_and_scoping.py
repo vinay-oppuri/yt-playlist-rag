@@ -18,7 +18,7 @@ from api import auth as auth_module
 from api.schemas import ChatRequest, CollectionRequest, SearchRequest
 from src.ingestion_queue import IngestionQueue
 from src.retrieval import _build_scope_filter
-from src.user_library import user_can_access
+from src.user_library import get_user_scope, user_can_access
 
 
 def test_verify_jwt_token_eddsa(monkeypatch):
@@ -154,3 +154,41 @@ def test_ingestion_queue_sqlite_scopes_jobs_by_user(tmp_path):
         assert queue.get_job(job_b, user_id="user_b") is not None
     finally:
         queue.shutdown()
+
+
+def test_get_user_scope_uses_dict_row_safely(monkeypatch):
+    from contextlib import contextmanager
+    import src.user_library as user_library
+
+    class _FakeCursor:
+        def __init__(self, row_factory=None):
+            self.row_factory = row_factory
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, _sql, _params):
+            return None
+
+        def fetchall(self):
+            return [
+                {"source_type": "video", "youtube_id": "110negFs2-E", "playlist_id": None},
+                {"source_type": "playlist", "youtube_id": "PL_TEST", "playlist_id": "PL_TEST"},
+            ]
+
+    class _FakeConn:
+        def cursor(self, row_factory=None):
+            return _FakeCursor(row_factory=row_factory)
+
+    @contextmanager
+    def _fake_pg_connection():
+        yield _FakeConn()
+
+    monkeypatch.setattr(user_library, "is_postgres_configured", lambda: True)
+    monkeypatch.setattr(user_library, "pg_connection", _fake_pg_connection)
+
+    scope = get_user_scope("user_123")
+    assert scope == {"video_ids": ["110negFs2-E"], "playlist_ids": ["PL_TEST"]}

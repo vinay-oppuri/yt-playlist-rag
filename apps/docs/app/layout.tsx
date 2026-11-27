@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "YT-RAG — Ask Questions About Any YouTube Playlist",
+  title: "YT-RAG Docs — Grounded YouTube Playlist RAG Workspace & API",
   description:
-    "Paste a YouTube playlist URL, ingest it in seconds, and ask AI questions grounded in exact timestamps. Powered by FastAPI, Qdrant, yt-dlp, and Next.js.",
+    "Documentation, architecture, workspace overview, and API reference for YT-RAG — timestamp-grounded Q&A over YouTube playlists with Better Auth, Neon Postgres, FastAPI, and Qdrant.",
   openGraph: {
-    title: "YT-RAG — YouTube Playlist AI Assistant",
+    title: "YT-RAG Docs — Grounded YouTube Playlist RAG",
     description:
-      "Timestamp-grounded RAG for YouTube playlists. Multi-language captions, vector search, 3-tier hallucination guardrails.",
+      "Ingest YouTube playlists, ask English or Hinglish questions, and jump straight to verified timestamps.",
     type: "website",
   },
 };

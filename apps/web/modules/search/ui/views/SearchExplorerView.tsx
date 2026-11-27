@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { apiFetch } from "../../lib/api";
-import { API_BASE_URL } from "../../lib/env";
-import { IngestedVideo } from "./IngestionBar";
+import { apiFetch } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/env";
+import { IngestedVideo } from "@/modules/ingest/server/actions/types";
 
 interface SearchResultHit {
   score: number;
@@ -169,7 +169,7 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
 
       {/* ── Search Results List ──────────────────────────────────── */}
       {errorMsg && (
-        <div className="glass-panel" style={{ ...styles.alert, color: "#fca5a5" }}>
+        <div className="glass-panel" style={{ ...styles.alert, color: "var(--danger-text)" }}>
           ⚠️ {errorMsg}
         </div>
       )}
@@ -196,7 +196,12 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
           <div style={styles.resultsList}>
             {results.map((hit, idx) => {
               const scorePct = Math.round(hit.score * 100);
-              const scoreColor = scorePct >= 70 ? "#34d399" : scorePct >= 50 ? "#818cf8" : "#fbbf24";
+              const scoreColor =
+                scorePct >= 70
+                  ? "var(--success-text)"
+                  : scorePct >= 50
+                    ? "var(--accent-text)"
+                    : "var(--warning-text)";
               return (
                 <div key={idx} className="glass-panel" style={styles.hitCard}>
                   {/* Card Top: Rank, Score Badge, Timestamp */}
@@ -311,9 +316,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     color: "var(--text-muted)",
   },
   select: {
-    background: "rgba(10, 13, 22, 0.8)",
+    background: "var(--bg-surface)",
     border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-sm)",
+    borderRadius: "8px",
     color: "var(--text-main)",
     padding: "8px 12px",
     fontSize: "0.82rem",
@@ -326,11 +331,11 @@ const styles: { [key: string]: React.CSSProperties } = {
   sliderValue: {
     fontSize: "0.72rem",
     fontFamily: "var(--font-mono)",
-    color: "#a5b4fc",
+    color: "var(--accent-text)",
     fontWeight: 700,
   },
   rangeInput: {
-    accentColor: "#6366f1",
+    accentColor: "var(--primary)",
     cursor: "pointer",
   },
   resultsContainer: {
@@ -382,7 +387,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: "2px 8px",
     borderRadius: "4px",
     border: "1px solid",
-    background: "rgba(0, 0, 0, 0.3)",
+    background: "var(--surface-subtle)",
     fontFamily: "var(--font-mono)",
   },
   hitTimeActions: {
@@ -396,10 +401,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: "5px",
     padding: "4px 8px",
     borderRadius: "4px",
-    background: "rgba(255, 255, 255, 0.05)",
+    background: "var(--accent-soft)",
     fontSize: "0.75rem",
     fontFamily: "var(--font-mono)",
-    color: "#a5b4fc",
+    color: "var(--accent-text)",
   },
   hitJumpBtn: {
     padding: "6px 12px",
@@ -424,9 +429,9 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   hitTextBox: {
     padding: "12px 14px",
-    background: "rgba(0, 0, 0, 0.3)",
-    borderRadius: "var(--radius-sm)",
-    borderLeft: "3px solid #6366f1",
+    background: "var(--surface-subtle)",
+    borderRadius: "8px",
+    borderLeft: "3px solid var(--primary)",
   },
   hitText: {
     fontSize: "0.85rem",
@@ -439,7 +444,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   alert: {
     padding: "16px 20px",
-    background: "rgba(239, 68, 68, 0.12)",
-    border: "1px solid rgba(239, 68, 68, 0.3)",
+    background: "var(--danger-bg)",
+    border: "1px solid var(--danger-border)",
   },
 };

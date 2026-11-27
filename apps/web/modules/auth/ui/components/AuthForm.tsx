@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@repo/auth/client";
+import { ThemeToggle } from "@/modules/workspace/ui/components/ThemeToggle";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -70,7 +71,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({ mode }) => {
   };
 
   return (
-    <div style={styles.page}>
+    <div className="auth-shell" style={{ position: "relative" }}>
+      <div style={{ position: "absolute", top: 20, right: 20 }}>
+        <ThemeToggle showLabel />
+      </div>
       <div className="glass-panel" style={styles.card}>
         <div style={styles.brandRow}>
           <div style={styles.logoIcon}>
@@ -198,12 +202,13 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: "center",
     justifyContent: "center",
     padding: "24px",
-    background: "radial-gradient(circle at top, rgba(99, 102, 241, 0.14), transparent 55%), var(--bg-deep)",
+    background: "var(--bg-deep)",
   },
   card: {
     width: "100%",
     maxWidth: "440px",
     padding: "32px",
+    borderRadius: "16px",
     display: "flex",
     flexDirection: "column",
     gap: "22px",
@@ -276,10 +281,10 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   errorBox: {
     padding: "10px 12px",
-    borderRadius: "var(--radius-sm)",
-    background: "rgba(239, 68, 68, 0.14)",
-    border: "1px solid rgba(239, 68, 68, 0.35)",
-    color: "#fca5a5",
+    borderRadius: "8px",
+    background: "var(--danger-bg)",
+    border: "1px solid var(--danger-border)",
+    color: "var(--danger-text)",
     fontSize: "0.82rem",
   },
   submitBtn: {
@@ -294,7 +299,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     textAlign: "center",
   },
   footerLink: {
-    color: "#a5b4fc",
+    color: "var(--accent-text)",
     fontWeight: 600,
   },
 };

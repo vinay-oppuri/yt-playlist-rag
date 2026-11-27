@@ -203,11 +203,11 @@ const styles: { [key: string]: React.CSSProperties } = {
   jumpBadge: {
     fontSize: "0.75rem",
     fontWeight: 600,
-    background: "rgba(255, 42, 42, 0.15)",
-    border: "1px solid rgba(255, 42, 42, 0.4)",
-    color: "#ff7b7b",
+    background: "var(--danger-bg)",
+    border: "1px solid var(--danger-border)",
+    color: "var(--danger-text)",
     padding: "4px 10px",
-    borderRadius: "var(--radius-full)",
+    borderRadius: "9999px",
     display: "flex",
     alignItems: "center",
     gap: "6px",
@@ -228,7 +228,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   footerBar: {
     padding: "12px 20px",
-    background: "rgba(0, 0, 0, 0.2)",
+    background: "var(--surface-subtle)",
     borderTop: "1px solid var(--border-subtle)",
   },
   hintText: {

@@ -1,25 +1,19 @@
-import { auth } from "@repo/auth/server";
-import { and, db, desc, eq, userSources } from "@repo/db";
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getServerSession } from "@/modules/auth/server/actions/session";
+import { deleteUserSource, listUserSources } from "@/modules/settings/server/actions/library";
 
 export async function GET() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const sources = await db
-    .select()
-    .from(userSources)
-    .where(eq(userSources.userId, session.user.id))
-    .orderBy(desc(userSources.createdAt));
-
+  const sources = await listUserSources(session.user.id);
   return NextResponse.json({ sources });
 }
 
 export async function DELETE(request: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getServerSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -32,16 +26,11 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Provide id or youtubeId" }, { status: 400 });
   }
 
-  const condition = sourceId
-    ? and(eq(userSources.id, sourceId), eq(userSources.userId, session.user.id))
-    : and(eq(userSources.youtubeId, youtubeId!), eq(userSources.userId, session.user.id));
-
-  const deleted = await db
-    .delete(userSources)
-    .where(condition)
-    .returning({ id: userSources.id });
-
-  if (deleted.length === 0) {
+  const deleted = await deleteUserSource(session.user.id, {
+    id: sourceId,
+    youtubeId,
+  });
+  if (!deleted) {
     return NextResponse.json({ error: "Source not found" }, { status: 404 });
   }
 

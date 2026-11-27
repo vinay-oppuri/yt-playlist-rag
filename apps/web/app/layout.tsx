@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { ThemeSync } from "@/modules/workspace/ui/components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "YouTube Lecture RAG — Timestamp-Grounded Retrieval Assistant",
-  description: "Ask questions across YouTube video playlists with grounded answers, anti-hallucination guardrails, and in-page timestamp seeking.",
+  title: "YT-RAG Studio | Timestamp-Grounded YouTube Learning",
+  description:
+    "Ask questions across long YouTube videos and entire playlists with verified transcript citations and instant timestamp playback.",
 };
 
 export default function RootLayout({
@@ -12,8 +14,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <ThemeSync />
+        {children}
+      </body>
     </html>
   );
 }

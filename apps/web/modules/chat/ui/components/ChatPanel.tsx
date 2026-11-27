@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import { apiFetch } from "../../lib/api";
-import { API_BASE_URL } from "../../lib/env";
+import { apiFetch } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/env";
 
 export interface Citation {
   citation_index: number;
@@ -49,6 +49,9 @@ interface ChatPanelProps {
   activeVideoId?: string;
   playlistVideos?: { video_id: string; title: string; chunks?: number; playlist_id?: string }[];
   initialScope?: string;
+  defaultTopK?: number;
+  defaultMinScore?: number;
+  defaultEnableJit?: boolean;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
@@ -58,6 +61,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   activeVideoId,
   playlistVideos = [],
   initialScope,
+  defaultTopK = 5,
+  defaultMinScore = 0.5,
+  defaultEnableJit = true,
 }) => {
   // Keep playlist scope tied to the active video so multi-playlist libraries
   // never mix videos in the scope picker or the retrieval filter.
@@ -228,8 +234,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             content: message.text.slice(0, 1200),
           })),
         collection_name: "yt_transcripts",
-        top_k: 5,
-        min_score: 0.50,
+        top_k: defaultTopK,
+        min_score: defaultMinScore,
+        enable_jit: defaultEnableJit,
       };
 
       if (effectiveScope && effectiveScope !== "all") {
@@ -552,7 +559,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   header: {
     padding: "14px 18px",
     borderBottom: "1px solid var(--border-subtle)",
-    background: "rgba(0, 0, 0, 0.18)",
+    background: "var(--surface-subtle)",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
@@ -575,10 +582,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontWeight: 600,
   },
   scopeSelect: {
-    background: "rgba(255, 255, 255, 0.06)",
+    background: "var(--bg-surface)",
     color: "var(--text-main)",
     border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-sm)",
+    borderRadius: "8px",
     padding: "5px 10px",
     fontSize: "0.78rem",
     outline: "none",
@@ -592,15 +599,15 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: "8px",
     padding: "8px 18px",
     borderBottom: "1px solid var(--border-subtle)",
-    background: "rgba(255, 255, 255, 0.02)",
+    background: "var(--bg-card)",
   },
   threadSelect: {
     flex: 1,
     minWidth: 0,
-    background: "rgba(255, 255, 255, 0.05)",
+    background: "var(--bg-surface)",
     color: "var(--text-main)",
     border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-sm)",
+    borderRadius: "8px",
     padding: "5px 10px",
     fontSize: "0.76rem",
     outline: "none",
@@ -613,7 +620,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   threadBtn: {
     padding: "5px 10px",
-    borderRadius: "var(--radius-sm)",
+    borderRadius: "8px",
     border: "1px solid var(--border-subtle)",
     color: "var(--text-muted)",
     fontSize: "0.74rem",
@@ -621,18 +628,18 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   threadDeleteBtn: {
     padding: "5px 10px",
-    borderRadius: "var(--radius-sm)",
-    border: "1px solid rgba(239, 68, 68, 0.35)",
-    color: "#fca5a5",
+    borderRadius: "8px",
+    border: "1px solid var(--danger-border)",
+    color: "var(--danger-text)",
     fontSize: "0.74rem",
     fontWeight: 600,
   },
   chatIcon: {
     width: "32px",
     height: "32px",
-    borderRadius: "var(--radius-md)",
-    background: "rgba(99, 102, 241, 0.15)",
-    border: "1px solid rgba(99, 102, 241, 0.3)",
+    borderRadius: "10px",
+    background: "var(--accent-soft)",
+    border: "1px solid var(--accent-border)",
     color: "var(--primary)",
     display: "flex",
     alignItems: "center",
@@ -641,7 +648,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   headerTitle: {
     fontSize: "0.95rem",
     fontWeight: 700,
-    color: "#fff",
+    color: "var(--text-main)",
   },
   headerSubtitle: {
     fontSize: "0.75rem",
@@ -691,10 +698,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: "8px",
     padding: "6px 12px",
     marginBottom: "10px",
-    background: "rgba(245, 158, 11, 0.15)",
-    border: "1px solid rgba(245, 158, 11, 0.4)",
-    borderRadius: "var(--radius-sm)",
-    color: "#fbbf24",
+    background: "var(--warning-bg)",
+    border: "1px solid var(--warning-border)",
+    borderRadius: "8px",
+    color: "var(--warning-text)",
     fontSize: "0.76rem",
     fontWeight: 600,
   },
@@ -719,9 +726,9 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   citationCard: {
     textAlign: "left",
-    background: "rgba(255, 255, 255, 0.03)",
+    background: "var(--surface-subtle)",
     border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-md)",
+    borderRadius: "10px",
     padding: "10px 12px",
     display: "flex",
     flexDirection: "column",
@@ -754,9 +761,10 @@ const styles: { [key: string]: React.CSSProperties } = {
   leadInTag: {
     fontSize: "0.7rem",
     color: "var(--text-dim)",
-    background: "rgba(255, 255, 255, 0.05)",
+    background: "var(--bg-card)",
+    border: "1px solid var(--border-subtle)",
     padding: "2px 6px",
-    borderRadius: "var(--radius-sm)",
+    borderRadius: "6px",
   },
   citationVideoTitle: {
     fontSize: "0.82rem",
@@ -795,7 +803,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   inputArea: {
     padding: "16px 20px",
     borderTop: "1px solid var(--border-subtle)",
-    background: "rgba(0, 0, 0, 0.2)",
+    background: "var(--surface-subtle)",
     display: "flex",
     flexDirection: "column",
     gap: "10px",
@@ -811,11 +819,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     color: "var(--text-dim)",
   },
   sampleChip: {
-    background: "rgba(255, 255, 255, 0.04)",
+    background: "var(--bg-card)",
     border: "1px solid var(--border-subtle)",
     color: "var(--text-muted)",
     padding: "3px 10px",
-    borderRadius: "var(--radius-full)",
+    borderRadius: "9999px",
     fontSize: "0.74rem",
     transition: "background 0.2s, color 0.2s",
   },

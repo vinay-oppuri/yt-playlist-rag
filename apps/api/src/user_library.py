@@ -88,8 +88,10 @@ def get_user_scope(user_id: str) -> Dict[str, List[str]]:
     """Fetch all YouTube video and playlist IDs owned by the given user."""
     if not is_postgres_configured():
         return {"video_ids": [], "playlist_ids": []}
+    from psycopg.rows import dict_row
+
     with pg_connection() as conn:
-        with conn.cursor() as cur:
+        with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
                 SELECT source_type, youtube_id, playlist_id
@@ -102,7 +104,10 @@ def get_user_scope(user_id: str) -> Dict[str, List[str]]:
 
     video_ids: List[str] = []
     playlist_ids: List[str] = []
-    for source_type, youtube_id, playlist_id in rows:
+    for row in rows:
+        source_type = row["source_type"]
+        youtube_id = row["youtube_id"]
+        playlist_id = row["playlist_id"]
         if source_type == "playlist":
             playlist_ids.append(youtube_id)
         elif source_type == "video":

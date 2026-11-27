@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { API_BASE_URL } from "../../lib/env";
+import { API_BASE_URL } from "@/lib/env";
 
 interface HealthData {
   status: string;
@@ -14,9 +14,9 @@ interface HealthData {
     status?: string;
   };
   llm?: {
-    configured_provider: string;
-    has_gemini_key: boolean;
-    has_groq_key: boolean;
+    provider?: string;
+    model?: string;
+    configured?: boolean;
   };
   error?: string;
 }
@@ -64,8 +64,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           <div
             style={{
               ...styles.statusPulseBox,
-              background: isHealthy ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)",
-              borderColor: isHealthy ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)",
+              background: isHealthy ? "var(--success-bg)" : "var(--danger-bg)",
+              borderColor: isHealthy ? "var(--success-border)" : "var(--danger-border)",
             }}
           >
             <span className={`live-dot ${isHealthy ? "" : "danger"}`} style={{ width: "12px", height: "12px" }} />
@@ -191,7 +191,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         {/* Card 3: LLM & Anti-Hallucination Guardrails */}
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
-            <div style={{ ...styles.cardIconBox, color: "#f472b6", background: "rgba(244, 114, 182, 0.12)" }}>
+            <div style={{ ...styles.cardIconBox, color: "var(--accent-text)", background: "var(--accent-soft)" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M12 2a10 10 0 1 0 10 10H12V2z" />
               </svg>
@@ -205,18 +205,16 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           <div style={styles.specList}>
             <div style={styles.specRow}>
               <span style={styles.specKey}>Configured Provider</span>
-              <span style={styles.specVal}>{health?.llm?.configured_provider || "gemini"}</span>
+              <span style={styles.specVal}>{health?.llm?.provider || "gemini"}</span>
             </div>
             <div style={styles.specRow}>
-              <span style={styles.specKey}>Google Gemini API Key</span>
-              <span style={styles.specVal}>
-                {health?.llm?.has_gemini_key ? "✅ Present & Configured" : "❌ Missing in .env"}
-              </span>
+              <span style={styles.specKey}>Generation Model</span>
+              <span style={styles.specVal}>{health?.llm?.model || "gemini-3.8-flash"}</span>
             </div>
             <div style={styles.specRow}>
-              <span style={styles.specKey}>Groq API Key (Llama 3.3)</span>
-              <span style={styles.specVal}>
-                {health?.llm?.has_groq_key ? "✅ Present & Configured" : "❌ Missing in .env"}
+              <span style={styles.specKey}>API Key Status</span>
+              <span style={{ ...styles.specVal, color: health?.llm?.configured ? "var(--success-text)" : "var(--danger-text)" }}>
+                {health?.llm?.configured ? "Configured" : "Missing in .env"}
               </span>
             </div>
             <div style={styles.specRow}>
@@ -229,7 +227,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         {/* Card 4: Multi-Language Caption Pipeline */}
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
-            <div style={{ ...styles.cardIconBox, color: "#fbbf24", background: "rgba(251, 191, 36, 0.12)" }}>
+            <div style={{ ...styles.cardIconBox, color: "var(--warning-text)", background: "var(--warning-bg)" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="2" y1="12" x2="22" y2="12" />
@@ -332,11 +330,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: "40px",
     height: "40px",
     borderRadius: "10px",
-    background: "rgba(99, 102, 241, 0.12)",
+    background: "var(--accent-soft)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    color: "#818cf8",
+    color: "var(--accent-text)",
   },
   cardTitle: {
     fontSize: "0.95rem",

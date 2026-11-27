@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { API_BASE_URL } from "../../lib/env";
-import { YouTubePlayer, type YouTubePlayerRef } from "./YouTubePlayer";
-import { ChatPanel } from "./ChatPanel";
-import { IngestedVideo } from "./IngestionBar";
+import { API_BASE_URL } from "@/lib/env";
+import { YouTubePlayer, type YouTubePlayerRef } from "../components/YouTubePlayer";
+import { ChatPanel } from "@/modules/chat/ui/components/ChatPanel";
+import { IngestedVideo } from "@/modules/ingest/server/actions/types";
 
 interface StudioViewProps {
   playerRef: React.RefObject<YouTubePlayerRef | null>;
@@ -15,6 +15,9 @@ interface StudioViewProps {
   onSeek: (videoId: string, startSec: number, videoTitle: string) => void;
   apiBaseUrl?: string;
   initialChatScope?: string;
+  defaultTopK?: number;
+  defaultMinScore?: number;
+  defaultEnableJit?: boolean;
 }
 
 export const StudioView: React.FC<StudioViewProps> = ({
@@ -26,9 +29,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
   onSeek,
   apiBaseUrl = API_BASE_URL,
   initialChatScope,
+  defaultTopK,
+  defaultMinScore,
+  defaultEnableJit,
 }) => {
   return (
-    <div style={styles.grid}>
+    <div className="studio-grid">
       {/* Left Column: Embedded YouTube Player & Video Playlist Selector */}
       <div style={styles.leftCol}>
         <div className="glass-panel" style={styles.playerWrapper}>
@@ -97,7 +103,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
       </div>
 
       {/* Right Column: Grounded Conversational Q&A */}
-      <div style={styles.rightCol}>
+      <div className="studio-chat-col">
         <ChatPanel
           apiBaseUrl={apiBaseUrl}
           onSeek={onSeek}
@@ -105,6 +111,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
           activeVideoId={activeVideoId}
           playlistVideos={playlistVideos}
           initialScope={initialChatScope}
+          defaultTopK={defaultTopK}
+          defaultMinScore={defaultMinScore}
+          defaultEnableJit={defaultEnableJit}
         />
       </div>
     </div>
@@ -136,8 +145,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     textAlign: "center",
     gap: "8px",
     padding: "24px",
-    borderRadius: "var(--radius-md)",
-    background: "rgba(255, 255, 255, 0.02)",
+    borderRadius: "12px",
+    background: "var(--surface-subtle)",
     border: "1px dashed var(--border-subtle)",
   },
   emptyPlayerTitle: {
@@ -156,7 +165,7 @@ const styles: { [key: string]: React.CSSProperties } = {
   },
   playlistBox: {
     padding: "16px",
-    borderRadius: "var(--radius-lg)",
+    borderRadius: "16px",
   },
   playlistHeader: {
     display: "flex",
@@ -194,16 +203,16 @@ const styles: { [key: string]: React.CSSProperties } = {
     alignItems: "center",
     gap: "12px",
     padding: "8px 12px",
-    borderRadius: "var(--radius-sm)",
-    background: "rgba(255, 255, 255, 0.02)",
+    borderRadius: "8px",
+    background: "var(--surface-subtle)",
     border: "1px solid transparent",
     textAlign: "left",
     cursor: "pointer",
     transition: "all 0.15s ease",
   },
   videoItemSelected: {
-    background: "rgba(99, 102, 241, 0.15)",
-    border: "1px solid rgba(99, 102, 241, 0.35)",
+    background: "var(--accent-soft)",
+    border: "1px solid var(--accent-border)",
   },
   videoItemIcon: {
     width: "24px",
@@ -219,7 +228,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     objectFit: "cover",
     borderRadius: "6px",
     flexShrink: 0,
-    background: "#111",
+    background: "var(--surface-subtle)",
   },
   videoItemText: {
     display: "flex",
