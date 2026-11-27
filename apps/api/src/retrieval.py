@@ -77,6 +77,41 @@ def _diversify_results(
     return selected
 
 
+def _build_scope_filter(
+    allowed_video_ids: Optional[List[str]] = None,
+    allowed_playlist_ids: Optional[List[str]] = None,
+) -> tuple[bool, Optional[models.Filter]]:
+    """Build a Qdrant filter restricting queries to a user's owned videos/playlists.
+
+    Returns (is_empty_scope, optional_filter). When both allow-lists are None,
+    retrieval runs unscoped (used by offline evaluation). When at least one is
+    provided, an empty union short-circuits retrieval to no results.
+    """
+    if allowed_video_ids is None and allowed_playlist_ids is None:
+        return False, None
+
+    should_conditions: List[Any] = []
+    video_list = [vid for vid in (allowed_video_ids or []) if vid]
+    playlist_list = [pid for pid in (allowed_playlist_ids or []) if pid]
+    if video_list:
+        should_conditions.append(
+            models.FieldCondition(
+                key="video_id",
+                match=models.MatchAny(any=video_list),
+            )
+        )
+    if playlist_list:
+        should_conditions.append(
+            models.FieldCondition(
+                key="playlist_id",
+                match=models.MatchAny(any=playlist_list),
+            )
+        )
+    if not should_conditions:
+        return True, None
+    return False, models.Filter(should=should_conditions)
+
+
 class RetrievalMixin:
     """Retrieval pipeline methods shared with the Qdrant-backed VectorStore."""
 
@@ -140,6 +175,8 @@ class RetrievalMixin:
         filter_playlist_id: Optional[str] = None,
         enable_jit: bool = True,
         interrupt_background_ingest: bool = True,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Search Qdrant for transcript chunks relevant to the query using hybrid retrieval.
@@ -150,6 +187,13 @@ class RetrievalMixin:
            and JIT-transcribes top matching unindexed videos before searching chunks.
         4. Returns matching chunks with relevance score, text, and timestamp links.
         """
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
+
         # Interactive requests take priority over ingestion. Offline evaluation
         # can disable this so it never interrupts a user's active ingest job.
         if interrupt_background_ingest:
@@ -180,6 +224,8 @@ class RetrievalMixin:
                         collection_name=videos_collection,
                         limit=8 if filter_playlist_id else 4,
                         filter_playlist_id=filter_playlist_id,
+                        allowed_video_ids=allowed_video_ids,
+                        allowed_playlist_ids=allowed_playlist_ids,
                     )
                     # Filter candidates by playlist_id if scope is constrained to a specific playlist
                     if filter_playlist_id and filter_playlist_id != "standalone":
@@ -211,6 +257,8 @@ class RetrievalMixin:
             filter_playlist_id=filter_playlist_id,
             filter_video_id=filter_video_id,
             limit=12,
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
         )
         profile_ranks = {
             profile.get("video_id"): rank
@@ -220,7 +268,9 @@ class RetrievalMixin:
 
         query_vector = self.embed_query(query)
 
-        must_conditions = []
+        must_conditions: List[Any] = []
+        if scope_filter is not None:
+            must_conditions.append(scope_filter)
         if filter_video_id:
             must_conditions.append(
                 models.FieldCondition(
@@ -408,8 +458,16 @@ class RetrievalMixin:
         neighbors_each_side: int = 1,
         filter_video_id: Optional[str] = None,
         filter_playlist_id: Optional[str] = None,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Fetch a small timestamped context window around the best retrieved chunks."""
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
         expanded: Dict[str, Dict[str, Any]] = {}
         seed_ids = {str(seed.get("chunk_id")) for seed in seeds if seed.get("chunk_id")}
         chosen_seeds = [seed for seed in seeds if seed.get("video_id") and seed.get("chunk_index") is not None][:max_seeds]
@@ -417,7 +475,7 @@ class RetrievalMixin:
             center = int(seed["chunk_index"])
             low = max(0, center - neighbors_each_side)
             high = center + neighbors_each_side
-            conditions = [
+            conditions: List[Any] = [
                 models.FieldCondition(
                     key="video_id",
                     match=models.MatchValue(value=seed["video_id"]),
@@ -427,6 +485,8 @@ class RetrievalMixin:
                     range=models.Range(gte=low, lte=high),
                 ),
             ]
+            if scope_filter is not None:
+                conditions.append(scope_filter)
             if filter_video_id:
                 conditions.append(models.FieldCondition(
                     key="video_id", match=models.MatchValue(value=filter_video_id)

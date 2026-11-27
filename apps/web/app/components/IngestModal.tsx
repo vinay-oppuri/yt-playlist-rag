@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { apiFetch } from "../../lib/api";
+import { API_BASE_URL } from "../../lib/env";
 import { IngestedVideo } from "./IngestionBar";
 
 interface IngestModalProps {
@@ -13,7 +15,7 @@ interface IngestModalProps {
 export const IngestModal: React.FC<IngestModalProps> = ({
   isOpen,
   onClose,
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
   onIngestSuccess,
 }) => {
   const [url, setUrl] = useState("");
@@ -58,17 +60,21 @@ export const IngestModal: React.FC<IngestModalProps> = ({
     const isPlaylistMode = finalUrl.includes("list=") && (ingestMode === "playlist" || !finalUrl.includes("v="));
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/ingest`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: ingestUrl,
-          collection_name: collectionName,
-          target_words: targetWords,
-          overlap_words: overlapWords,
-          force_playlist: isPlaylistMode && ingestUrl.includes("list="),
-        }),
-      });
+      const response = await apiFetch(
+        "/api/ingest",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: ingestUrl,
+            collection_name: collectionName,
+            target_words: targetWords,
+            overlap_words: overlapWords,
+            force_playlist: isPlaylistMode && ingestUrl.includes("list="),
+          }),
+        },
+        apiBaseUrl,
+      );
 
       if (!response.ok) {
         const err = await response.json().catch(() => ({ detail: "Ingestion request failed" }));

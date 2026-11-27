@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@repo/auth/client";
+import { apiFetch, clearCachedApiToken } from "../lib/api";
+import { API_BASE_URL } from "../lib/env";
 import { HeaderNav, type NavTab } from "./components/HeaderNav";
 import { DashboardView } from "./components/DashboardView";
 import { StudioView } from "./components/StudioView";
@@ -11,6 +15,8 @@ import { type YouTubePlayerRef } from "./components/YouTubePlayer";
 import { type IngestedVideo } from "./components/IngestionBar";
 
 export default function Home() {
+  const router = useRouter();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
   const playerRef = useRef<YouTubePlayerRef>(null);
 
   // Active top navigation tab
@@ -22,63 +28,55 @@ export default function Home() {
   // Backend API status
   const [apiStatus, setApiStatus] = useState<"online" | "checking" | "offline">("checking");
 
-  // Initial video knowledge base
-  const [playlistVideos, setPlaylistVideos] = useState<IngestedVideo[]>([
-    {
-      video_id: "A9Q0DrxgLrk",
-      title: "Sorry HackerR**k 😈 I Built a product That Takes Your Real Interview",
-      chunks: 24,
-      status: "success",
-    },
-    {
-      video_id: "dQw4w9WgXcQ",
-      title: "Rick Astley - Never Gonna Give You Up (Official Video)",
-      chunks: 8,
-      status: "success",
-    },
-    {
-      video_id: "47YClVMlthI",
-      title: "Justin Bieber - Confident ft. Chance The Rapper",
-      chunks: 12,
-      status: "success",
-    },
-  ]);
+  // Authenticated user's video knowledge base
+  const [playlistVideos, setPlaylistVideos] = useState<IngestedVideo[]>([]);
 
   // Active player video in Studio
-  const [activeVideoId, setActiveVideoId] = useState("A9Q0DrxgLrk");
-  const [activeVideoTitle, setActiveVideoTitle] = useState(
-    "Sorry HackerR**k 😈 I Built a product That Takes Your Real Interview"
-  );
+  const [activeVideoId, setActiveVideoId] = useState("");
+  const [activeVideoTitle, setActiveVideoTitle] = useState("");
   // Initial Chat scope in Studio ("all" or specific video_id)
-  const [studioChatScope, setStudioChatScope] = useState<string>("A9Q0DrxgLrk");
+  const [studioChatScope, setStudioChatScope] = useState<string>("all");
 
   // Query handoff to Explorer tab
   const [explorerQuery, setExplorerQuery] = useState("");
   const [explorerVideoId, setExplorerVideoId] = useState("");
 
-  // Check backend health & fetch registered videos on mount
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/health")
+    if (!isSessionPending && !session?.user) {
+      router.replace("/login");
+    }
+  }, [isSessionPending, session, router]);
+
+  // Check backend health & fetch user-scoped videos once signed in
+  useEffect(() => {
+    if (!session?.user) return;
+    let cancelled = false;
+
+    fetch(`${API_BASE_URL}/api/health`)
       .then((res) => {
+        if (cancelled) return;
         if (res.ok) {
           setApiStatus("online");
-          fetch("http://127.0.0.1:8000/api/videos")
-            .then((r) => r.json())
+          apiFetch("/api/videos", {}, API_BASE_URL)
+            .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
-              if (Array.isArray(data.videos) && data.videos.length > 0) {
-                setPlaylistVideos(
-                  data.videos.map((v: any) => ({
-                    video_id: v.video_id,
-                    title: v.title,
-                    chunks: v.chunks_count || 0,
-                    status: v.is_transcribed ? "success" : v.status || "registered",
-                    playlist_id: v.playlist_id,
-                    playlist_title: v.playlist_title,
-                    playlist_index: v.playlist_index,
-                    summary: v.summary,
-                    topics: v.topics || [],
-                  }))
-                );
+              if (cancelled || !data || !Array.isArray(data.videos)) return;
+              const mapped: IngestedVideo[] = data.videos.map((v: any) => ({
+                video_id: v.video_id,
+                title: v.title,
+                chunks: v.chunks_count || 0,
+                status: v.is_transcribed ? "success" : v.status || "registered",
+                playlist_id: v.playlist_id,
+                playlist_title: v.playlist_title,
+                playlist_index: v.playlist_index,
+                summary: v.summary,
+                topics: v.topics || [],
+              }));
+              setPlaylistVideos(mapped);
+              if (mapped.length > 0 && mapped[0]) {
+                setActiveVideoId((prev) => prev || mapped[0]!.video_id);
+                setActiveVideoTitle((prev) => prev || mapped[0]!.title);
+                setStudioChatScope((prev) => (prev === "all" ? mapped[0]!.video_id : prev));
               }
             })
             .catch(() => {});
@@ -86,8 +84,20 @@ export default function Home() {
           setApiStatus("offline");
         }
       })
-      .catch(() => setApiStatus("offline"));
-  }, []);
+      .catch(() => {
+        if (!cancelled) setApiStatus("offline");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user]);
+
+  const handleSignOut = async () => {
+    clearCachedApiToken();
+    await authClient.signOut();
+    router.replace("/login");
+  };
 
   const handleSeek = (videoId: string, startSec: number, videoTitle: string) => {
     if (videoId !== activeVideoId) {
@@ -124,7 +134,6 @@ export default function Home() {
 
   const handleIngestionSuccess = (newVideos: IngestedVideo[]) => {
     setPlaylistVideos((prev) => {
-      // Merge unique by video_id
       const existingIds = new Set(prev.map((v) => v.video_id));
       const filteredNew = newVideos.filter((v) => !existingIds.has(v.video_id));
       return [...filteredNew, ...prev].sort((a, b) => {
@@ -143,18 +152,28 @@ export default function Home() {
     }
   };
 
+  if (isSessionPending || !session?.user) {
+    return (
+      <div style={styles.authLoading}>
+        <p style={styles.authLoadingText}>
+          {isSessionPending ? "Loading your workspace..." : "Redirecting to sign in..."}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div style={styles.page}>
-      {/* ── Top Header Navigation ──────────────────────────────────── */}
       <HeaderNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onOpenIngestModal={() => setIsIngestModalOpen(true)}
         apiStatus={apiStatus}
         indexedCount={playlistVideos.length}
+        user={session.user}
+        onSignOut={() => void handleSignOut()}
       />
 
-      {/* ── Main Content Area ─────────────────────────────────────── */}
       <main style={styles.main}>
         {activeTab === "dashboard" && (
           <DashboardView
@@ -162,7 +181,7 @@ export default function Home() {
             onSelectVideoForStudio={handleSelectVideoForStudio}
             onOpenExplorerWithQuery={handleOpenExplorerWithQuery}
             onOpenIngestModal={() => setIsIngestModalOpen(true)}
-            apiBaseUrl="http://127.0.0.1:8000"
+            apiBaseUrl={API_BASE_URL}
           />
         )}
 
@@ -180,7 +199,7 @@ export default function Home() {
               playerRef.current?.loadVideo(id, 0);
             }}
             onSeek={handleSeek}
-            apiBaseUrl="http://127.0.0.1:8000"
+            apiBaseUrl={API_BASE_URL}
           />
         )}
 
@@ -190,20 +209,19 @@ export default function Home() {
             initialQuery={explorerQuery}
             initialVideoId={explorerVideoId}
             onJumpToStudio={handleJumpToStudioFromSearch}
-            apiBaseUrl="http://127.0.0.1:8000"
+            apiBaseUrl={API_BASE_URL}
           />
         )}
 
         {activeTab === "system" && (
-          <SystemHealthView apiBaseUrl="http://127.0.0.1:8000" />
+          <SystemHealthView apiBaseUrl={API_BASE_URL} />
         )}
       </main>
 
-      {/* ── Global Quick Ingestion Modal ──────────────────────────── */}
       <IngestModal
         isOpen={isIngestModalOpen}
         onClose={() => setIsIngestModalOpen(false)}
-        apiBaseUrl="http://127.0.0.1:8000"
+        apiBaseUrl={API_BASE_URL}
         onIngestSuccess={handleIngestionSuccess}
       />
     </div>
@@ -223,5 +241,16 @@ const styles: { [key: string]: React.CSSProperties } = {
     maxWidth: "1600px",
     width: "100%",
     margin: "0 auto",
+  },
+  authLoading: {
+    minHeight: "100vh",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "var(--bg-deep)",
+  },
+  authLoadingText: {
+    color: "var(--text-muted)",
+    fontSize: "0.92rem",
   },
 };

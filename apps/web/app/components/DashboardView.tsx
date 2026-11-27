@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { apiFetch } from "../../lib/api";
+import { API_BASE_URL } from "../../lib/env";
 import { IngestedVideo } from "./IngestionBar";
 
 interface DashboardViewProps {
@@ -26,7 +28,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectVideoForStudio,
   onOpenExplorerWithQuery,
   onOpenIngestModal,
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
 }) => {
   const [filterQuery, setFilterQuery] = useState("");
   const [ingestionJobs, setIngestionJobs] = useState<IngestionJob[]>([]);
@@ -38,8 +40,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const refresh = async () => {
       try {
         const [jobsResponse, statusResponse] = await Promise.all([
-          fetch(`${apiBaseUrl}/api/ingest/jobs?limit=5`),
-          fetch(`${apiBaseUrl}/api/ingest/status`),
+          apiFetch("/api/ingest/jobs?limit=5", {}, apiBaseUrl),
+          apiFetch("/api/ingest/status", {}, apiBaseUrl),
         ]);
         if (!jobsResponse.ok || !statusResponse.ok) return;
         const [jobsData, statusData] = await Promise.all([jobsResponse.json(), statusResponse.json()]);
@@ -62,7 +64,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const controlIngestion = async (action: "stop" | "resume") => {
     setIngestionActionError("");
     try {
-      const response = await fetch(`${apiBaseUrl}/api/ingest/${action}`, { method: "POST" });
+      const response = await apiFetch(`/api/ingest/${action}`, { method: "POST" }, apiBaseUrl);
       if (!response.ok) throw new Error(`Request failed (${response.status})`);
       const data = await response.json();
       setIngestionPaused(Boolean(data.status?.is_paused));
@@ -74,9 +76,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const retryVideo = async (jobId: string, videoId: string) => {
     setIngestionActionError("");
     try {
-      const response = await fetch(
-        `${apiBaseUrl}/api/ingest/jobs/${encodeURIComponent(jobId)}/retry?video_id=${encodeURIComponent(videoId)}`,
+      const response = await apiFetch(
+        `/api/ingest/jobs/${encodeURIComponent(jobId)}/retry?video_id=${encodeURIComponent(videoId)}`,
         { method: "POST" },
+        apiBaseUrl,
       );
       if (!response.ok) throw new Error(`Retry request failed (${response.status})`);
       const data = await response.json();

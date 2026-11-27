@@ -180,19 +180,21 @@ CORS_ORIGIN=http://localhost:3000`,
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Home() {
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || "http://127.0.0.1:8000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
   const [activeCode, setActiveCode] = useState<"ingest" | "search" | "chat">("ingest");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/health")
+    fetch(`${apiBaseUrl}/api/health`)
       .then((res) => {
         if (res.ok) setApiStatus("online");
         else setApiStatus("offline");
       })
       .catch(() => setApiStatus("offline"));
-  }, []);
+  }, [apiBaseUrl]);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -217,7 +219,7 @@ export default function Home() {
               <a href="#api">API</a>
               <a href="#config">Config</a>
               <a
-                href="http://localhost:3000"
+                href={appUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-primary"
@@ -241,7 +243,7 @@ export default function Home() {
               <a href="#api" onClick={() => setMobileMenuOpen(false)}>API</a>
               <a href="#config" onClick={() => setMobileMenuOpen(false)}>Config</a>
               <a
-                href="http://localhost:3000"
+                href={appUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-primary"

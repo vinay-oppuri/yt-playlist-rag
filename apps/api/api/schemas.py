@@ -1,16 +1,27 @@
 """Validated request models for the public HTTP API."""
 
+import os
 import re
 from urllib.parse import parse_qs, urlsplit
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.constants import DEFAULT_TRANSCRIPTS_COLLECTION, DEFAULT_VIDEOS_COLLECTION
 
-def _validate_collection_name(value: str) -> str:
+
+def _allow_custom_collections() -> bool:
+    return os.getenv("ALLOW_CUSTOM_COLLECTIONS", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
+def _validate_collection_name(value: str, expected_default: Optional[str] = None) -> str:
     value = value.strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
         raise ValueError("Collection names may contain only letters, numbers, underscores, and hyphens")
+    if expected_default and not _allow_custom_collections() and value != expected_default:
+        raise ValueError(f"Custom collections are disabled; expected '{expected_default}'")
     return value
 
 
@@ -60,13 +71,24 @@ def _validate_youtube_url(value: str) -> str:
 class CollectionRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    collection_name: str = Field(default="yt_transcripts", description="Qdrant collection for transcript chunks")
-    videos_collection: str = Field(default="yt_videos", description="Qdrant collection for video metadata")
+    collection_name: str = Field(
+        default=DEFAULT_TRANSCRIPTS_COLLECTION,
+        description="Qdrant collection for transcript chunks",
+    )
+    videos_collection: str = Field(
+        default=DEFAULT_VIDEOS_COLLECTION,
+        description="Qdrant collection for video metadata",
+    )
 
-    @field_validator("collection_name", "videos_collection")
+    @field_validator("collection_name")
     @classmethod
-    def validate_collections(cls, value: str) -> str:
-        return _validate_collection_name(value)
+    def validate_transcript_collection(cls, value: str) -> str:
+        return _validate_collection_name(value, DEFAULT_TRANSCRIPTS_COLLECTION)
+
+    @field_validator("videos_collection")
+    @classmethod
+    def validate_videos_collection(cls, value: str) -> str:
+        return _validate_collection_name(value, DEFAULT_VIDEOS_COLLECTION)
 
 
 class ScopedRequest(CollectionRequest):

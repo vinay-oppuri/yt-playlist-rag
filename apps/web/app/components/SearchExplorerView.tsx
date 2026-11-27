@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { apiFetch } from "../../lib/api";
+import { API_BASE_URL } from "../../lib/env";
 import { IngestedVideo } from "./IngestionBar";
 
 interface SearchResultHit {
@@ -26,7 +28,7 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
   initialQuery = "",
   initialVideoId = "",
   onJumpToStudio,
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [selectedVideoId, setSelectedVideoId] = useState(initialVideoId);
@@ -44,17 +46,21 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
     setSearched(true);
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/search`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: q.trim(),
-          collection_name: "yt_transcripts",
-          limit: limit,
-          video_id: selectedVideoId ? selectedVideoId : null,
-          score_threshold: scoreThreshold > 0 ? scoreThreshold : null,
-        }),
-      });
+      const response = await apiFetch(
+        "/api/search",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: q.trim(),
+            collection_name: "yt_transcripts",
+            limit: limit,
+            video_id: selectedVideoId ? selectedVideoId : null,
+            score_threshold: scoreThreshold > 0 ? scoreThreshold : null,
+          }),
+        },
+        apiBaseUrl,
+      );
 
       if (!response.ok) {
         throw new Error(`Search request failed with status ${response.status}`);

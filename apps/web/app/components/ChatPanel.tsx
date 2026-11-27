@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { apiFetch } from "../../lib/api";
+import { API_BASE_URL } from "../../lib/env";
 
 export interface Citation {
   citation_index: number;
@@ -24,6 +26,22 @@ export interface ChatMessage {
   model?: string;
 }
 
+interface SavedConversation {
+  id: string;
+  title: string;
+  scopeType: "video" | "playlist" | "library";
+  videoId?: string | null;
+  playlistId?: string | null;
+  updatedAt: string;
+}
+
+const WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  sender: "assistant",
+  text: "👋 Welcome to YouTube Lecture RAG! Ask any question about your indexed lectures or videos. Every answer is strictly grounded in the transcript, with clickable timestamps that jump to the exact second.",
+  grounded: true,
+};
+
 interface ChatPanelProps {
   apiBaseUrl?: string;
   onSeek: (videoId: string, startSec: number, videoTitle: string) => void;
@@ -34,7 +52,7 @@ interface ChatPanelProps {
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
   onSeek,
   onSelectVideo,
   activeVideoId,
@@ -97,17 +115,83 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     return activeVideoId || scopeVideos[0]?.video_id || (hasActualPlaylist ? "all" : "");
   }, [selectedScope, hasActualPlaylist, activeVideoId, scopeVideos]);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      sender: "assistant",
-      text: "👋 Welcome to YouTube Lecture RAG! Ask any question about your indexed lectures or videos. Every answer is strictly grounded in the transcript, with clickable timestamps that jump to the exact second.",
-      grounded: true,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
+  const [conversationsList, setConversationsList] = useState<SavedConversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [inputQuestion, setInputQuestion] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const loadConversations = useCallback(async () => {
+    try {
+      const res = await fetch("/api/conversations");
+      if (!res.ok) return;
+      const data = (await res.json()) as { conversations?: SavedConversation[] };
+      if (Array.isArray(data.conversations)) {
+        setConversationsList(data.conversations);
+      }
+    } catch {
+      // Offline or unauthenticated
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadConversations();
+  }, [loadConversations]);
+
+  const handleSelectConversation = async (convId: string) => {
+    if (!convId) {
+      setActiveConversationId(null);
+      setMessages([WELCOME_MESSAGE]);
+      return;
+    }
+    setActiveConversationId(convId);
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        messages?: {
+          id: string;
+          role: "user" | "assistant";
+          content: string;
+          citations?: Citation[];
+          grounded?: boolean | null;
+          refused?: boolean | null;
+          provider?: string | null;
+          model?: string | null;
+        }[];
+      };
+      const loaded: ChatMessage[] = (data.messages || []).map((m) => ({
+        id: m.id,
+        sender: m.role,
+        text: m.content,
+        citations: m.citations || [],
+        grounded: m.grounded ?? undefined,
+        refused: m.refused ?? undefined,
+        provider: m.provider ?? undefined,
+        model: m.model ?? undefined,
+      }));
+      setMessages(loaded.length > 0 ? loaded : [WELCOME_MESSAGE]);
+    } catch {
+      // Keep current messages on transient error
+    }
+  };
+
+  const handleDeleteConversation = async () => {
+    if (!activeConversationId) return;
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(activeConversationId)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setConversationsList((prev) => prev.filter((c) => c.id !== activeConversationId));
+        setActiveConversationId(null);
+        setMessages([WELCOME_MESSAGE]);
+      }
+    } catch {
+      // Ignore transient delete errors
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -121,11 +205,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     const q = customQuestion || inputQuestion;
     if (!q.trim() || isSubmitting) return;
 
+    const cleanQuestion = q.trim();
     const userMsgId = `user-${Date.now()}`;
     const userMsg: ChatMessage = {
       id: userMsgId,
       sender: "user",
-      text: q.trim(),
+      text: cleanQuestion,
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -134,7 +219,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
     try {
       const requestPayload: Record<string, any> = {
-        question: q.trim(),
+        question: cleanQuestion,
         chat_history: messages
           .filter((message) => message.id !== "welcome")
           .slice(-8)
@@ -155,14 +240,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         requestPayload.video_id = activeVideoId;
       }
 
-      const response = await fetch(`${apiBaseUrl}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestPayload),
-      });
+      const response = await apiFetch(
+        "/api/chat",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestPayload),
+        },
+        apiBaseUrl,
+      );
 
       if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}`);
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Server returned status ${response.status}`);
       }
 
       const data = await response.json();
@@ -178,13 +268,64 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
+
+      // Persist thread & turn in Neon Postgres
+      try {
+        let convId = activeConversationId;
+        if (!convId) {
+          const createRes = await fetch("/api/conversations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: cleanQuestion.slice(0, 80),
+              scopeType: requestPayload.video_id
+                ? "video"
+                : requestPayload.playlist_id
+                  ? "playlist"
+                  : "library",
+              videoId: requestPayload.video_id ?? null,
+              playlistId: requestPayload.playlist_id ?? null,
+            }),
+          });
+          if (createRes.ok) {
+            const createdData = (await createRes.json()) as { conversation?: SavedConversation };
+            if (createdData.conversation) {
+              convId = createdData.conversation.id;
+              setActiveConversationId(convId);
+              setConversationsList((prev) => [createdData.conversation!, ...prev]);
+            }
+          }
+        }
+        if (convId) {
+          await fetch(`/api/conversations/${encodeURIComponent(convId)}/messages`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              items: [
+                { role: "user", content: cleanQuestion },
+                {
+                  role: "assistant",
+                  content: assistantMsg.text,
+                  citations: assistantMsg.citations || [],
+                  grounded: assistantMsg.grounded,
+                  refused: assistantMsg.refused,
+                  provider: assistantMsg.provider,
+                  model: assistantMsg.model,
+                },
+              ],
+            }),
+          });
+        }
+      } catch {
+        // Persistence errors do not block showing the grounded response
+      }
     } catch (err: any) {
       setMessages((prev) => [
         ...prev,
         {
           id: `error-${Date.now()}`,
           sender: "assistant",
-          text: `⚠️ Could not reach the API backend at ${apiBaseUrl}. Please ensure FastAPI is running with 'uv run main.py'.`,
+          text: `⚠️ ${err?.message || `Could not reach the API backend at ${apiBaseUrl}.`}`,
           grounded: false,
         },
       ]);
@@ -238,6 +379,40 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      <div style={styles.threadBar}>
+        <select
+          aria-label="Saved chat conversations"
+          value={activeConversationId || ""}
+          onChange={(e) => void handleSelectConversation(e.target.value)}
+          style={styles.threadSelect}
+        >
+          <option value="">✨ New Conversation</option>
+          {conversationsList.map((conv) => (
+            <option key={conv.id} value={conv.id}>
+              💬 {conv.title}
+            </option>
+          ))}
+        </select>
+        <div style={styles.threadActions}>
+          <button
+            type="button"
+            style={styles.threadBtn}
+            onClick={() => void handleSelectConversation("")}
+          >
+            + New
+          </button>
+          {activeConversationId && (
+            <button
+              type="button"
+              style={styles.threadDeleteBtn}
+              onClick={() => void handleDeleteConversation()}
+            >
+              Delete
+            </button>
+          )}
         </div>
       </div>
 
@@ -409,6 +584,48 @@ const styles: { [key: string]: React.CSSProperties } = {
     outline: "none",
     maxWidth: "240px",
     cursor: "pointer",
+  },
+  threadBar: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "8px",
+    padding: "8px 18px",
+    borderBottom: "1px solid var(--border-subtle)",
+    background: "rgba(255, 255, 255, 0.02)",
+  },
+  threadSelect: {
+    flex: 1,
+    minWidth: 0,
+    background: "rgba(255, 255, 255, 0.05)",
+    color: "var(--text-main)",
+    border: "1px solid var(--border-subtle)",
+    borderRadius: "var(--radius-sm)",
+    padding: "5px 10px",
+    fontSize: "0.76rem",
+    outline: "none",
+    cursor: "pointer",
+  },
+  threadActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+  },
+  threadBtn: {
+    padding: "5px 10px",
+    borderRadius: "var(--radius-sm)",
+    border: "1px solid var(--border-subtle)",
+    color: "var(--text-muted)",
+    fontSize: "0.74rem",
+    fontWeight: 600,
+  },
+  threadDeleteBtn: {
+    padding: "5px 10px",
+    borderRadius: "var(--radius-sm)",
+    border: "1px solid rgba(239, 68, 68, 0.35)",
+    color: "#fca5a5",
+    fontSize: "0.74rem",
+    fontWeight: 600,
   },
   chatIcon: {
     width: "32px",

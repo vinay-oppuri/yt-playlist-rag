@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { API_BASE_URL } from "../../lib/env";
 
 interface HealthData {
   status: string;
@@ -25,7 +26,7 @@ interface SystemHealthViewProps {
 }
 
 export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
 }) => {
   const [health, setHealth] = useState<HealthData | null>(null);
   const [isLoading, setIsLoading] = useState(false);

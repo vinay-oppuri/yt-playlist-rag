@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { API_BASE_URL } from "../../lib/env";
 import { YouTubePlayer, type YouTubePlayerRef } from "./YouTubePlayer";
 import { ChatPanel } from "./ChatPanel";
 import { IngestedVideo } from "./IngestionBar";
@@ -23,7 +24,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
   playlistVideos,
   onSelectVideo,
   onSeek,
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
   initialChatScope,
 }) => {
   return (
@@ -31,11 +32,20 @@ export const StudioView: React.FC<StudioViewProps> = ({
       {/* Left Column: Embedded YouTube Player & Video Playlist Selector */}
       <div style={styles.leftCol}>
         <div className="glass-panel" style={styles.playerWrapper}>
-          <YouTubePlayer
-            ref={playerRef}
-            initialVideoId={activeVideoId}
-            videoTitle={activeVideoTitle}
-          />
+          {activeVideoId ? (
+            <YouTubePlayer
+              ref={playerRef}
+              initialVideoId={activeVideoId}
+              videoTitle={activeVideoTitle}
+            />
+          ) : (
+            <div style={styles.emptyPlayer}>
+              <p style={styles.emptyPlayerTitle}>No video selected yet</p>
+              <p style={styles.emptyPlayerDesc}>
+                Use &ldquo;Ingest URL&rdquo; in the top bar to add a YouTube video or playlist to your library.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Playlist Video Selector */}
@@ -116,6 +126,29 @@ const styles: { [key: string]: React.CSSProperties } = {
   playerWrapper: {
     padding: "16px",
     borderRadius: "var(--radius-lg)",
+  },
+  emptyPlayer: {
+    aspectRatio: "16 / 9",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    gap: "8px",
+    padding: "24px",
+    borderRadius: "var(--radius-md)",
+    background: "rgba(255, 255, 255, 0.02)",
+    border: "1px dashed var(--border-subtle)",
+  },
+  emptyPlayerTitle: {
+    fontSize: "1rem",
+    fontWeight: 700,
+    color: "var(--text-main)",
+  },
+  emptyPlayerDesc: {
+    fontSize: "0.84rem",
+    color: "var(--text-muted)",
+    maxWidth: "360px",
   },
   rightCol: {
     height: "calc(100vh - 140px)",

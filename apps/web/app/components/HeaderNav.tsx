@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { DOCS_URL } from "../../lib/env";
 
 export type NavTab = "dashboard" | "studio" | "explorer" | "system";
 
@@ -10,6 +11,8 @@ interface HeaderNavProps {
   onOpenIngestModal: () => void;
   apiStatus: "online" | "checking" | "offline";
   indexedCount: number;
+  user?: { name?: string | null; email?: string | null } | null;
+  onSignOut?: () => void;
 }
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
@@ -18,6 +21,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onOpenIngestModal,
   apiStatus,
   indexedCount,
+  user,
+  onSignOut,
 }) => {
   return (
     <header style={styles.header}>
@@ -133,9 +138,9 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <span>Ingest URL</span>
         </button>
 
-        {/* Link to Docs (port 3001) */}
+        {/* Link to Docs */}
         <a
-          href="http://localhost:3001"
+          href={DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-secondary"
@@ -148,6 +153,24 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             <line x1="10" y1="14" x2="21" y2="3" />
           </svg>
         </a>
+
+        {user && (
+          <div style={styles.userBadge}>
+            <span style={styles.userName}>
+              {user.name || user.email || "Signed in"}
+            </span>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="btn-secondary"
+                style={styles.signOutBtn}
+              >
+                Sign out
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
@@ -275,5 +298,24 @@ const styles: { [key: string]: React.CSSProperties } = {
   docsLink: {
     padding: "8px 12px",
     fontSize: "0.8rem",
+  },
+  userBadge: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    paddingLeft: "8px",
+    borderLeft: "1px solid var(--border-subtle)",
+  },
+  userName: {
+    fontSize: "0.78rem",
+    color: "var(--text-muted)",
+    maxWidth: "140px",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  signOutBtn: {
+    padding: "6px 10px",
+    fontSize: "0.75rem",
   },
 };

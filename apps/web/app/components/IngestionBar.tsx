@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { apiFetch } from "../../lib/api";
+import { API_BASE_URL } from "../../lib/env";
 
 export interface IngestedVideo {
   video_id: string;
@@ -21,7 +23,7 @@ interface IngestionBarProps {
 }
 
 export const IngestionBar: React.FC<IngestionBarProps> = ({
-  apiBaseUrl = "http://127.0.0.1:8000",
+  apiBaseUrl = API_BASE_URL,
   onIngestionSuccess,
   onSelectVideo,
 }) => {
@@ -37,16 +39,20 @@ export const IngestionBar: React.FC<IngestionBarProps> = ({
     setResultMsg(null);
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/ingest`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: urlToIngest.trim(),
-          collection_name: "yt_transcripts",
-          target_words: 180,
-          overlap_words: 35,
-        }),
-      });
+      const response = await apiFetch(
+        "/api/ingest",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: urlToIngest.trim(),
+            collection_name: "yt_transcripts",
+            target_words: 180,
+            overlap_words: 35,
+          }),
+        },
+        apiBaseUrl,
+      );
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({ detail: "Ingestion failed" }));

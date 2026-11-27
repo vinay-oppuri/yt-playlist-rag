@@ -17,7 +17,7 @@ from src.constants import (
     DEFAULT_VIDEOS_COLLECTION,
 )
 from src.ingestion_queue import IngestionQueue
-from src.retrieval import RetrievalMixin, _query_terms
+from src.retrieval import RetrievalMixin, _build_scope_filter, _query_terms
 from src.video_profile import build_video_profile
 from src.transcribe import (
     extract_video_url,
@@ -85,14 +85,34 @@ class VectorStore(RetrievalMixin):
 
     def _init_qdrant_client(self) -> QdrantClient:
         """Connect to Qdrant server if running, otherwise fallback to local on-disk storage."""
-        # Test if remote Qdrant server is reachable
+        api_key = os.getenv("QDRANT_API_KEY", "").strip() or None
+        strict_qdrant = (
+            os.getenv("ENVIRONMENT", "").strip().lower() == "production"
+            or os.getenv("QDRANT_STRICT", "false").strip().lower() in {"1", "true", "yes"}
+        )
+        headers = {"api-key": api_key} if api_key else {}
+
         try:
-            res = httpx.get(f"{self.target_url.rstrip('/')}/readyz", timeout=1.5)
+            res = httpx.get(f"{self.target_url.rstrip('/')}/readyz", headers=headers, timeout=2.0)
             if res.status_code == 200:
                 print(f"Connected to Qdrant server at {self.target_url}")
-                return QdrantClient(url=self.target_url)
+                return QdrantClient(url=self.target_url, api_key=api_key)
         except Exception:
             pass
+
+        if api_key:
+            try:
+                client = QdrantClient(url=self.target_url, api_key=api_key)
+                client.get_collections()
+                print(f"Connected to Qdrant server at {self.target_url}")
+                return client
+            except Exception:
+                pass
+
+        if strict_qdrant:
+            raise RuntimeError(
+                f"Qdrant server at '{self.target_url}' is unavailable and local fallback is disabled in production."
+            )
 
         print(
             f"Qdrant server at '{self.target_url}' is not accessible. "
@@ -337,16 +357,27 @@ class VectorStore(RetrievalMixin):
         limit: int = 5,
         score_threshold: Optional[float] = None,
         filter_playlist_id: Optional[str] = None,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Search Qdrant video metadata registry to route a query to the most relevant videos.
         Returns matching videos with semantic relevance score.
         """
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
+
         self.ensure_collection(collection_name)
         query_vector = self.embed_query(query)
 
         try:
-            conditions = []
+            conditions: List[Any] = []
+            if scope_filter is not None:
+                conditions.append(scope_filter)
             if filter_playlist_id and filter_playlist_id != "standalone":
                 conditions.append(models.FieldCondition(
                     key="playlist_id", match=models.MatchValue(value=filter_playlist_id)
@@ -514,11 +545,22 @@ class VectorStore(RetrievalMixin):
         limit: int = 8,
         filter_playlist_id: Optional[str] = None,
         filter_video_id: Optional[str] = None,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Find likely videos using their transcript-derived summaries and topics."""
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
+
         try:
             self.ensure_collection(collection_name)
-            conditions = []
+            conditions: List[Any] = []
+            if scope_filter is not None:
+                conditions.append(scope_filter)
             if filter_playlist_id and filter_playlist_id != "standalone":
                 conditions.append(models.FieldCondition(
                     key="playlist_id", match=models.MatchValue(value=filter_playlist_id)
@@ -574,12 +616,42 @@ class VectorStore(RetrievalMixin):
         results.sort(key=lambda result: result["rerank_score"], reverse=True)
         return results[:limit]
 
+    def get_video_playlist_id(
+        self,
+        video_id: str,
+        videos_collection: str = DEFAULT_VIDEOS_COLLECTION,
+    ) -> Optional[str]:
+        """Look up the playlist_id associated with a video in the registry."""
+        point_uuid = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"video_{video_id}"))
+        try:
+            points = self.client.retrieve(
+                collection_name=videos_collection,
+                ids=[point_uuid],
+                with_payload=True,
+                with_vectors=False,
+            )
+            if points and points[0].payload:
+                return points[0].payload.get("playlist_id")
+        except Exception:
+            pass
+        return None
+
     def list_videos(
         self,
         collection_name: str = DEFAULT_VIDEOS_COLLECTION,
         limit: int = 300,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """List all videos registered in the Qdrant video metadata registry."""
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
+
+        scroll_filter = models.Filter(must=[scope_filter]) if scope_filter is not None else None
         try:
             self.ensure_collection(collection_name)
             videos = []
@@ -587,6 +659,7 @@ class VectorStore(RetrievalMixin):
             while len(videos) < limit:
                 page, offset = self.client.scroll(
                     collection_name=collection_name,
+                    scroll_filter=scroll_filter,
                     limit=min(256, limit - len(videos)),
                     offset=offset,
                     with_payload=True,
@@ -783,6 +856,7 @@ class VectorStore(RetrievalMixin):
         overlap_words: int = 35,
         playlist_id: Optional[str] = None,
         playlist_title: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> str:
         """Persist a playlist job and schedule each remaining video independently."""
         return self._ingestion_queue.enqueue(
@@ -793,6 +867,7 @@ class VectorStore(RetrievalMixin):
             overlap_words=overlap_words,
             playlist_id=playlist_id,
             playlist_title=playlist_title,
+            user_id=user_id,
         )
 
     def _process_ingestion_item(
@@ -850,11 +925,11 @@ class VectorStore(RetrievalMixin):
         """Resume queued and paused durable playlist jobs."""
         return self._ingestion_queue.resume()
 
-    def get_ingestion_job(self, job_id: str) -> Optional[Dict[str, Any]]:
-        return self._ingestion_queue.get_job(job_id)
+    def get_ingestion_job(self, job_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        return self._ingestion_queue.get_job(job_id, user_id=user_id)
 
-    def list_ingestion_jobs(self, limit: int = 20) -> List[Dict[str, Any]]:
-        return self._ingestion_queue.list_jobs(limit)
+    def list_ingestion_jobs(self, limit: int = 20, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        return self._ingestion_queue.list_jobs(limit, user_id=user_id)
 
     def retry_failed_ingestion(self, job_id: str, video_id: Optional[str] = None) -> int:
         return self._ingestion_queue.retry_failed(job_id, video_id)
@@ -1045,6 +1120,7 @@ class VectorStore(RetrievalMixin):
         overlap_words: int = 35,
         force_playlist: bool = False,
         deep_ingest: bool = False,
+        user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Hierarchical End-to-End Ingestion Pipeline:
@@ -1115,6 +1191,7 @@ class VectorStore(RetrievalMixin):
                 overlap_words=overlap_words,
                 playlist_id=playlist_id,
                 playlist_title=playlist_title,
+                user_id=user_id,
             )
             return {
                 "success": True,
@@ -1223,6 +1300,7 @@ class VectorStore(RetrievalMixin):
                     overlap_words=overlap_words,
                     playlist_id=playlist_id,
                     playlist_title=playlist_title,
+                    user_id=user_id,
                 )
 
             return {

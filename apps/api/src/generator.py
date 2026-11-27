@@ -220,6 +220,8 @@ def generate_answer(
     enable_jit: bool = True,
     chat_history: Optional[List[Dict[str, str]]] = None,
     interrupt_background_ingest: bool = True,
+    allowed_video_ids: Optional[List[str]] = None,
+    allowed_playlist_ids: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Full Grounded RAG Generation Pipeline:
@@ -257,6 +259,8 @@ def generate_answer(
             filter_playlist_id=filter_playlist_id,
             enable_jit=enable_jit,
             interrupt_background_ingest=interrupt_background_ingest,
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
         )
 
     # Filter by minimum similarity score
@@ -284,6 +288,8 @@ def generate_answer(
         neighbors_each_side=1,
         filter_video_id=filter_video_id,
         filter_playlist_id=filter_playlist_id,
+        allowed_video_ids=allowed_video_ids,
+        allowed_playlist_ids=allowed_playlist_ids,
     )
     context_hits = qualifying_hits + neighbor_hits
     context_str = build_excerpts_context(context_hits)
