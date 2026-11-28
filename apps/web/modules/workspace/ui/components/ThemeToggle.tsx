@@ -72,7 +72,10 @@ export function ThemeSync() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      setAppTheme(saved === "dark" ? "dark" : "light");
+      const preferred = window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      setAppTheme(saved === "dark" || saved === "light" ? saved : preferred);
     } catch {
       // Ignore storage errors
     }

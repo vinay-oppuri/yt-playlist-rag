@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { ListVideo } from "lucide-react";
 import { API_BASE_URL } from "@/lib/env";
 import { YouTubePlayer, type YouTubePlayerRef } from "../components/YouTubePlayer";
 import { ChatPanel } from "@/modules/chat/ui/components/ChatPanel";
 import { IngestedVideo } from "@/modules/ingest/server/actions/types";
+import { EmptyStudioStage } from "@/modules/stageshow/EmptyStudioStage";
 
 interface StudioViewProps {
   playerRef: React.RefObject<YouTubePlayerRef | null>;
@@ -45,11 +47,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
               videoTitle={activeVideoTitle}
             />
           ) : (
-            <div style={styles.emptyPlayer}>
-              <p style={styles.emptyPlayerTitle}>No video selected yet</p>
-              <p style={styles.emptyPlayerDesc}>
-                Use &ldquo;Ingest URL&rdquo; in the top bar to add a YouTube video or playlist to your library.
-              </p>
+            <div style={styles.emptyStageWrap}>
+              <EmptyStudioStage />
+              <div style={styles.emptyStageCaption}>
+                <p style={styles.emptyPlayerTitle}>No video selected yet</p>
+                <p style={styles.emptyPlayerDesc}>
+                  Use &ldquo;Ingest&rdquo; in the top bar to add a YouTube video or playlist to your library.
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -59,11 +64,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           <details className="glass-panel" style={styles.playlistBox}>
             <summary style={styles.playlistHeader}>
               <div style={styles.playlistTitleRow}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                  <polyline points="2 17 12 22 22 17" />
-                  <polyline points="2 12 12 17 22 12" />
-                </svg>
+                <ListVideo size={16} strokeWidth={1.85} />
                 <span style={styles.playlistTitle}>
                   Playlist queue ({playlistVideos.length})
                 </span>
@@ -136,28 +137,25 @@ const styles: { [key: string]: React.CSSProperties } = {
     padding: "16px",
     borderRadius: "var(--radius-lg)",
   },
-  emptyPlayer: {
-    aspectRatio: "16 / 9",
+  emptyStageWrap: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    textAlign: "center",
-    gap: "8px",
-    padding: "24px",
-    borderRadius: "12px",
-    background: "var(--surface-subtle)",
-    border: "1px dashed var(--border-subtle)",
+    gap: "12px",
+  },
+  emptyStageCaption: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+    padding: "0 4px",
   },
   emptyPlayerTitle: {
-    fontSize: "1rem",
+    fontSize: "0.95rem",
     fontWeight: 700,
     color: "var(--text-main)",
   },
   emptyPlayerDesc: {
-    fontSize: "0.84rem",
+    fontSize: "0.82rem",
     color: "var(--text-muted)",
-    maxWidth: "360px",
   },
   rightCol: {
     height: "calc(100vh - 140px)",

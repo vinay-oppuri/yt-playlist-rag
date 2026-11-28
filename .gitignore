@@ -45,3 +45,5 @@ apps/api/data/ingestion_jobs.sqlite3*
 __pycache__/
 *.pyc
 
+
+.agents/

@@ -1,9 +1,21 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import {
+  Cpu,
+  Database,
+  Film,
+  ListVideo,
+  MessageSquareText,
+  Play,
+  Plus,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/env";
 import { IngestedVideo } from "@/modules/ingest/server/actions/types";
+import { EmptyLibraryStage } from "@/modules/stageshow/EmptyLibraryStage";
 
 interface DashboardViewProps {
   videos: IngestedVideo[];
@@ -115,10 +127,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div style={styles.statHeader}>
             <span style={styles.statLabel}>INDEXED VIDEOS</span>
             <div style={styles.statIconBox}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="23 7 16 12 23 17 23 7" />
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-              </svg>
+              <Film size={16} strokeWidth={1.85} />
             </div>
           </div>
           <div style={styles.statValue}>{videos.length}</div>
@@ -131,47 +140,39 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="glass-panel" style={styles.statCard}>
           <div style={styles.statHeader}>
             <span style={styles.statLabel}>VECTOR CHUNKS</span>
-            <div style={{ ...styles.statIconBox, color: "#818cf8" }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <ellipse cx="12" cy="5" rx="9" ry="3" />
-                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-              </svg>
+            <div style={styles.statIconBox}>
+              <Database size={16} strokeWidth={1.85} />
             </div>
           </div>
-          <div style={styles.statValue}>{totalChunks > 0 ? totalChunks : 850}</div>
+          <div style={styles.statValue}>{totalChunks}</div>
           <div style={styles.statFooter}>
-            <span style={styles.statFootText}>Stored in Qdrant collection <code style={styles.codeTag}>yt_transcripts</code></span>
+            <span style={styles.statFootText}>Stored in <code style={styles.codeTag}>yt_transcripts</code></span>
           </div>
         </div>
 
         <div className="glass-panel" style={styles.statCard}>
           <div style={styles.statHeader}>
             <span style={styles.statLabel}>EMBEDDING MODEL</span>
-            <div style={{ ...styles.statIconBox, color: "#34d399" }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-              </svg>
+            <div style={styles.statIconBox}>
+              <Cpu size={16} strokeWidth={1.85} />
             </div>
           </div>
           <div style={{ ...styles.statValue, fontSize: "1.45rem" }}>FastEmbed 384d</div>
           <div style={styles.statFooter}>
-            <span style={styles.statFootText}>ONNX Runtime CPU • Hybrid retrieval and reranking</span>
+            <span style={styles.statFootText}>ONNX Runtime CPU · Hybrid + Rerank</span>
           </div>
         </div>
 
         <div className="glass-panel" style={styles.statCard}>
           <div style={styles.statHeader}>
-            <span style={styles.statLabel}>ANTI-HALLUCINATION</span>
-            <div style={{ ...styles.statIconBox, color: "#f472b6" }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
+            <span style={styles.statLabel}>GROUNDING</span>
+            <div style={styles.statIconBox}>
+              <ShieldCheck size={16} strokeWidth={1.85} />
             </div>
           </div>
           <div style={{ ...styles.statValue, fontSize: "1.45rem" }}>3-Tier Guardrails</div>
           <div style={styles.statFooter}>
-            <span style={styles.statFootText}>Evidence cutoff • Citation required • -5s Lead-in</span>
+            <span style={styles.statFootText}>Evidence cutoff · Citations · -5s lead-in</span>
           </div>
         </div>
       </div>
@@ -180,14 +181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="glass-panel" style={styles.ingestBanner}>
         <div style={styles.bannerLeft}>
           <div style={styles.bannerIconBox}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path
-                d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"
-                fill="var(--accent-yt)"
-                stroke="none"
-              />
-              <polygon points="10 15 15 12 10 9" fill="#ffffff" />
-            </svg>
+            <Play size={18} fill="var(--accent-yt)" stroke="none" style={{ transform: "translateX(1px)" }} />
           </div>
           <div>
             <h2 style={styles.bannerTitle}>Ready to index a new lecture or playlist?</h2>
@@ -197,10 +191,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
         <button className="btn-primary" onClick={onOpenIngestModal} style={styles.bannerBtn}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
+          <Plus size={16} strokeWidth={2} />
           <span>Ingest New Video / Playlist</span>
         </button>
       </div>
@@ -276,12 +267,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {filteredVideos.length === 0 ? (
-        <div className="glass-panel" style={styles.emptyBox}>
-          <p style={{ color: "var(--text-muted)" }}>No indexed videos found matching &ldquo;{filterQuery}&rdquo;.</p>
-          <button className="btn-secondary" onClick={onOpenIngestModal} style={{ marginTop: "12px" }}>
-            Ingest a Video
-          </button>
-        </div>
+        filterQuery ? (
+          <div className="glass-panel" style={styles.emptyBox}>
+            <p style={{ color: "var(--text-muted)" }}>No indexed videos found matching &ldquo;{filterQuery}&rdquo;.</p>
+            <button className="btn-secondary" onClick={() => setFilterQuery("")} style={{ marginTop: "12px" }}>
+              Clear filter
+            </button>
+          </div>
+        ) : (
+          <div className="glass-panel" style={{ ...styles.emptyBox, display: "flex", flexDirection: "column", alignItems: "center", gap: "18px" }}>
+            <div style={{ width: "100%", maxWidth: 680 }}>
+              <EmptyLibraryStage />
+            </div>
+            <div>
+              <p style={{ fontWeight: 600, color: "var(--text-main)", fontSize: "0.95rem" }}>
+                Your lecture library is empty
+              </p>
+              <p style={{ color: "var(--text-muted)", fontSize: "0.84rem", marginTop: "4px" }}>
+                Ingest a YouTube video or course playlist to start asking timestamp-grounded questions.
+              </p>
+            </div>
+            <button className="btn-primary" onClick={onOpenIngestModal}>
+              <Plus size={15} />
+              <span>Ingest First Playlist</span>
+            </button>
+          </div>
+        )
       ) : (
         <div style={styles.playlistGroupsContainer}>
           {(() => {
@@ -326,14 +337,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               }}
                             />
                             <div style={styles.playlistStackOverlay}>
-                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                <line x1="8" y1="6" x2="21" y2="6" />
-                                <line x1="8" y1="12" x2="21" y2="12" />
-                                <line x1="8" y1="18" x2="21" y2="18" />
-                                <line x1="3" y1="6" x2="3.01" y2="6" />
-                                <line x1="3" y1="12" x2="3.01" y2="12" />
-                                <line x1="3" y1="18" x2="3.01" y2="18" />
-                              </svg>
+                              <ListVideo size={18} strokeWidth={2} />
                               <span style={styles.playlistCountBadge}>
                                 {group.videos.length} VIDEOS
                               </span>
@@ -342,7 +346,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                           <div style={styles.playlistInfoCol}>
                             <div style={styles.playlistMetaBadgeRow}>
-                              <span className="badge badge-primary">
+                              <span className="badge badge-accent">
                                 YouTube Playlist
                               </span>
                               <span className="badge badge-success">
@@ -367,9 +371,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             }}
                             title="Open studio with Chat scope set to entire playlist"
                           >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                            </svg>
+                            <MessageSquareText size={15} strokeWidth={2} />
                             <span>Chat About Entire Playlist</span>
                           </button>
 
@@ -380,10 +382,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               onClick={() => onOpenExplorerWithQuery("", "")}
                               title="Search chunks across all lectures in playlist"
                             >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <circle cx="11" cy="11" r="8" />
-                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                              </svg>
+                              <Search size={14} strokeWidth={2} />
                               <span>Search Transcripts</span>
                             </button>
                           )}
@@ -442,9 +441,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                       }}
                                       title="Study this video & ask targeted questions"
                                     >
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3" />
-                                      </svg>
+                                      <Play size={11} fill="currentColor" />
                                       <span>Study Video</span>
                                     </button>
                                   </div>
@@ -485,7 +482,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 }}
                               />
                               <div style={styles.thumbOverlay}>
-                                <span className="badge badge-primary">
+                                <span className="badge badge-accent">
                                   {vid.chunks || 0} Chunks
                                 </span>
                                 <span className="badge badge-success">
@@ -510,9 +507,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   style={styles.cardActionPrimary}
                                   onClick={() => onSelectVideoForStudio(vid.video_id, vid.title, vid.video_id)}
                                 >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                    <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" />
-                                  </svg>
+                                  <Play size={12} fill="currentColor" />
                                   <span>Study Video</span>
                                 </button>
                                 {onOpenExplorerWithQuery && (
@@ -522,10 +517,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                     onClick={() => onOpenExplorerWithQuery("", vid.video_id)}
                                     title="Search vector chunks for this video"
                                   >
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                      <circle cx="11" cy="11" r="8" />
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                    </svg>
+                                    <Search size={13} strokeWidth={2} />
                                   </button>
                                 )}
                               </div>
@@ -556,10 +548,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               style={styles.promptChip}
               onClick={() => onOpenExplorerWithQuery && onOpenExplorerWithQuery(q.text, q.videoId)}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+              <Search size={13} strokeWidth={2} />
               <span>{q.text}</span>
             </button>
           ))}

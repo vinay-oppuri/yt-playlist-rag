@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { MessageSquareText, Play, Plus, SendHorizontal, ShieldAlert, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/env";
 
@@ -38,7 +39,7 @@ interface SavedConversation {
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   sender: "assistant",
-  text: "👋 Welcome to YouTube Lecture RAG! Ask any question about your indexed lectures or videos. Every answer is strictly grounded in the transcript, with clickable timestamps that jump to the exact second.",
+  text: "Ask any question about your indexed lectures or playlists. Every answer is strictly grounded in the transcript with clickable timestamps that jump to the exact second.",
   grounded: true,
 };
 
@@ -332,7 +333,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
         {
           id: `error-${Date.now()}`,
           sender: "assistant",
-          text: `⚠️ ${err?.message || `Could not reach the API backend at ${apiBaseUrl}.`}`,
+          text: err?.message || `Could not reach the API backend at ${apiBaseUrl}.`,
           grounded: false,
         },
       ]);
@@ -352,13 +353,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       <div style={styles.header}>
         <div style={styles.headerTitleWrapper}>
           <div style={styles.chatIcon}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
+            <MessageSquareText size={16} strokeWidth={1.85} />
           </div>
           <div>
-            <h2 style={styles.headerTitle}>Grounded Lecture Q&A</h2>
-            <p style={styles.headerSubtitle}>Transcript-grounded answers • Timestamp citations</p>
+            <h2 style={styles.headerTitle}>Grounded Lecture Q&amp;A</h2>
+            <p style={styles.headerSubtitle}>Transcript-grounded answers · Timestamp citations</p>
           </div>
         </div>
 
@@ -371,18 +370,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               const val = e.target.value;
               setSelectedScope(val);
               if (val && val !== "all") {
-              const target = scopeVideos.find((v) => v.video_id === val);
+                const target = scopeVideos.find((v) => v.video_id === val);
                 onSelectVideo?.(val, target?.title || `Video ${val}`);
               }
             }}
             style={styles.scopeSelect}
           >
             {hasActualPlaylist && (
-              <option value="all">📚 Entire Playlist (All Lectures)</option>
+              <option value="all">Entire Playlist (All Lectures)</option>
             )}
             {scopeVideos.map((v) => (
               <option key={v.video_id} value={v.video_id}>
-                🎬 {v.title ? (v.title.length > 40 ? v.title.slice(0, 38) + "..." : v.title) : v.video_id}
+                {v.title ? (v.title.length > 40 ? v.title.slice(0, 38) + "..." : v.title) : v.video_id}
               </option>
             ))}
           </select>
@@ -396,10 +395,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           onChange={(e) => void handleSelectConversation(e.target.value)}
           style={styles.threadSelect}
         >
-          <option value="">✨ New Conversation</option>
+          <option value="">New Conversation</option>
           {conversationsList.map((conv) => (
             <option key={conv.id} value={conv.id}>
-              💬 {conv.title}
+              {conv.title}
             </option>
           ))}
         </select>
@@ -409,7 +408,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             style={styles.threadBtn}
             onClick={() => void handleSelectConversation("")}
           >
-            + New
+            <Plus size={12} strokeWidth={2} />
+            <span>New</span>
           </button>
           {activeConversationId && (
             <button
@@ -417,7 +417,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               style={styles.threadDeleteBtn}
               onClick={() => void handleDeleteConversation()}
             >
-              Delete
+              <Trash2 size={12} strokeWidth={2} />
+              <span>Delete</span>
             </button>
           )}
         </div>
@@ -440,12 +441,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             >
               {msg.refused && (
                 <div style={styles.refusalBadge}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                    <line x1="12" y1="9" x2="12" y2="13" />
-                    <line x1="12" y1="17" x2="12.01" y2="17" />
-                  </svg>
-                  <span>Anti-Hallucination Guardrail Active: Topic Not In Lectures</span>
+                  <ShieldAlert size={14} strokeWidth={2} />
+                  <span>Grounded Refusal: Topic Not Covered in Lectures</span>
                 </div>
               )}
 
@@ -467,9 +464,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                         <div style={styles.citationCardTop}>
                           <span style={styles.citationIndexBadge}>[{c.citation_index}]</span>
                           <span style={styles.timestampBadge}>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" />
-                            </svg>
+                            <Play size={10} fill="currentColor" style={{ transform: "translateX(1px)" }} />
                             {c.timestamp}
                           </span>
                           <span style={styles.leadInTag}>-5s lead-in</span>
@@ -532,11 +527,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             }}
             disabled={isSubmitting || !inputQuestion.trim()}
             onClick={() => handleSend()}
+            aria-label="Send question"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" />
-            </svg>
+            <SendHorizontal size={17} strokeWidth={2} />
           </button>
         </div>
       </div>
@@ -619,6 +612,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     gap: "6px",
   },
   threadBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
     padding: "5px 10px",
     borderRadius: "8px",
     border: "1px solid var(--border-subtle)",
@@ -627,6 +623,9 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontWeight: 600,
   },
   threadDeleteBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
     padding: "5px 10px",
     borderRadius: "8px",
     border: "1px solid var(--danger-border)",
@@ -676,10 +675,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     lineHeight: 1.6,
   },
   userBubble: {
-    background: "linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)",
-    color: "#fff",
+    background: "var(--primary)",
+    color: "#ffffff",
     borderBottomRightRadius: "4px",
-    boxShadow: "0 4px 12px var(--primary-glow)",
+    boxShadow: "var(--shadow-sm)",
   },
   assistantBubble: {
     background: "var(--bg-surface)",
@@ -845,11 +844,11 @@ const styles: { [key: string]: React.CSSProperties } = {
     width: "44px",
     height: "44px",
     borderRadius: "var(--radius-md)",
-    background: "linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)",
-    color: "#fff",
+    background: "var(--primary)",
+    color: "#ffffff",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 2px 10px var(--primary-glow)",
+    boxShadow: "var(--shadow-sm)",
   },
 };

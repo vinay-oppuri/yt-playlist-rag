@@ -1,0 +1,54 @@
+/* Empty Library Flow Stage — scoped under .ytr-lib-empty-demo */
+.ytr-lib-empty-demo .ss-stage {
+  --gutter: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ss-canvas);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+
+.ytr-lib-empty-demo .ytr-le-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--ss-line), 0 4px 12px -6px rgba(15, 15, 15, 0.12);
+}
+
+.ytr-lib-empty-demo .ytr-le-node--accent {
+  box-shadow: 0 0 0 1.5px var(--ss-accent), 0 8px 20px -8px rgba(124, 58, 237, 0.25);
+}
+
+.ytr-lib-empty-demo .ytr-le-step {
+  font-family: var(--ss-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ss-accent-text);
+}
+
+.ytr-lib-empty-demo .ytr-le-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-lib-empty-demo .ytr-le-sub {
+  font-size: 11px;
+  color: var(--ss-text-faint);
+}
+
+.ytr-lib-empty-demo .ytr-le-1 { left: 24px; top: 56px; width: 176px; }
+.ytr-lib-empty-demo .ytr-le-2 { left: 252px; top: 56px; width: 176px; }
+.ytr-lib-empty-demo .ytr-le-3 { left: 480px; top: 56px; width: 176px; }
+
+.ytr-lib-empty-demo .ss-stage[data-layout="compact"] .ytr-le-1 { left: 20px; top: 20px; width: 318px; }
+.ytr-lib-empty-demo .ss-stage[data-layout="compact"] .ytr-le-2 { left: 20px; top: 112px; width: 318px; }
+.ytr-lib-empty-demo .ss-stage[data-layout="compact"] .ytr-le-3 { left: 20px; top: 204px; width: 318px; }
+
+.ytr-lib-empty-demo .ytr-le-line {
+  --ss-accent: var(--ss-accent);
+}

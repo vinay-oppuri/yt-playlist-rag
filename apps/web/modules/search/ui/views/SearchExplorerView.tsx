@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { AlertTriangle, ChevronRight, Play, Search, Video } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/env";
 import { IngestedVideo } from "@/modules/ingest/server/actions/types";
@@ -88,10 +89,7 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
       <div className="glass-panel" style={styles.controlsPanel}>
         <div style={styles.searchBarRow}>
           <div style={styles.inputWrapper}>
-            <svg style={styles.searchIcon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+            <Search size={17} style={styles.searchIcon} />
             <input
               type="text"
               placeholder="Ask or search topic (e.g. 'how does quicksort work', 'binary search complexity')..."
@@ -131,11 +129,11 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
             </select>
           </div>
 
-          {/* Min Similarity Score Slider */}
+          {/* Min Relevance Cutoff Slider */}
           <div style={styles.filterItem}>
             <div style={styles.sliderLabelRow}>
-              <span style={styles.filterLabel}>Min Relevance Cutoff:</span>
-              <span style={styles.sliderValue}>{Math.round(scoreThreshold * 100)}%</span>
+              <span style={styles.filterLabel}>Min Score Cutoff:</span>
+              <span style={styles.sliderValue}>{scoreThreshold.toFixed(2)}</span>
             </div>
             <input
               type="range"
@@ -169,18 +167,47 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
 
       {/* ── Search Results List ──────────────────────────────────── */}
       {errorMsg && (
-        <div className="glass-panel" style={{ ...styles.alert, color: "var(--danger-text)" }}>
-          ⚠️ {errorMsg}
+        <div className="glass-panel" style={{ ...styles.alert, color: "var(--danger-text)", display: "flex", alignItems: "center", gap: "8px" }}>
+          <AlertTriangle size={16} strokeWidth={2} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {!searched && !isLoading && !errorMsg && (
+        <div className="glass-panel" style={styles.emptyState}>
+          <p style={{ fontWeight: 600, color: "var(--text-main)", fontSize: "0.95rem" }}>
+            Search exact phrases or concepts across your indexed lectures
+          </p>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: "6px" }}>
+            Hybrid retrieval combines FastEmbed dense vectors, Qdrant BM25, and cross-encoder reranking.
+          </p>
+          <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "8px", marginTop: "16px" }}>
+            {["space optimization", "binary search on answers", "dependency injection"].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="btn-secondary"
+                style={{ fontSize: "0.78rem", padding: "6px 12px" }}
+                onClick={() => {
+                  setQuery(sample);
+                  void executeSearch(sample);
+                }}
+              >
+                <Search size={12} />
+                <span>{sample}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {searched && !isLoading && results.length === 0 && !errorMsg && (
         <div className="glass-panel" style={styles.emptyState}>
           <p style={{ color: "var(--text-muted)" }}>
-            No transcript chunks matched &ldquo;{query}&rdquo; above the {Math.round(scoreThreshold * 100)}% relevance cutoff.
+            No transcript chunks matched &ldquo;{query}&rdquo; above score cutoff {scoreThreshold.toFixed(2)}.
           </p>
           <p style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "6px" }}>
-            Try lowering the similarity cutoff slider or ingesting the video containing this topic.
+            Try lowering the minimum score cutoff or ingesting the video containing this topic.
           </p>
         </div>
       )}
@@ -189,17 +216,17 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
         <div style={styles.resultsContainer}>
           <div style={styles.resultsHeader}>
             <span style={styles.resultsCount}>
-              Found <strong>{results.length}</strong> matching transcript windows (hybrid search with cross-encoder reranking)
+              Found <strong>{results.length}</strong> ranked transcript windows (hybrid search + rerank)
             </span>
           </div>
 
           <div style={styles.resultsList}>
             {results.map((hit, idx) => {
-              const scorePct = Math.round(hit.score * 100);
+              const scoreVal = hit.score.toFixed(2);
               const scoreColor =
-                scorePct >= 70
+                hit.score >= 0.7
                   ? "var(--success-text)"
-                  : scorePct >= 50
+                  : hit.score >= 0.5
                     ? "var(--accent-text)"
                     : "var(--warning-text)";
               return (
@@ -209,15 +236,13 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
                     <div style={styles.hitRankBox}>
                       <span style={styles.hitRank}>#{idx + 1}</span>
                       <span style={{ ...styles.hitScoreBadge, borderColor: scoreColor, color: scoreColor }}>
-                        {scorePct}% Match
+                        Score {scoreVal}
                       </span>
                     </div>
 
                     <div style={styles.hitTimeActions}>
                       <span style={styles.hitTimeBadge}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" />
-                        </svg>
+                        <Play size={10} fill="currentColor" style={{ transform: "translateX(1px)" }} />
                         {hit.timestamp}
                       </span>
                       <button
@@ -226,9 +251,7 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
                         onClick={() => onJumpToStudio(hit.video_id, hit.start_sec, hit.video_title)}
                       >
                         <span>Jump in Studio</span>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="9 18 15 12 9 6" />
-                        </svg>
+                        <ChevronRight size={13} strokeWidth={2} />
                       </button>
                       <a
                         href={hit.video_url}
@@ -245,10 +268,7 @@ export const SearchExplorerView: React.FC<SearchExplorerViewProps> = ({
 
                   {/* Video Title */}
                   <div style={styles.hitVideoTitle}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polygon points="23 7 16 12 23 17 23 7" />
-                      <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                    </svg>
+                    <Video size={14} strokeWidth={1.85} />
                     <span>{hit.video_title}</span>
                     <span style={styles.hitId}>({hit.video_id})</span>
                   </div>

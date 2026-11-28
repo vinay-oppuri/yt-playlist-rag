@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Play } from "lucide-react";
 import { authClient } from "@repo/auth/client";
+import { AuthStudioShowcase } from "@/modules/stageshow/AuthStudioShowcase";
 import { ThemeToggle } from "@/modules/workspace/ui/components/ThemeToggle";
 
 interface AuthFormProps {
@@ -72,22 +74,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({ mode }) => {
 
   return (
     <div className="auth-shell" style={{ position: "relative" }}>
-      <div style={{ position: "absolute", top: 20, right: 20 }}>
+      <div style={{ position: "absolute", top: 20, right: 20, zIndex: 10 }}>
         <ThemeToggle showLabel />
       </div>
+
       <div className="glass-panel" style={styles.card}>
         <div style={styles.brandRow}>
-          <div style={styles.logoIcon}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"
-                fill="var(--accent-yt)"
-              />
-              <polygon points="10 15 15 12 10 9" fill="#ffffff" />
-            </svg>
+          <div style={styles.logoIcon} aria-hidden="true">
+            <Play size={14} fill="#ffffff" strokeWidth={2} style={{ transform: "translateX(1px)" }} />
           </div>
           <div>
-            <h1 style={styles.title} className="gradient-text">
+            <h1 style={styles.title}>
               {isSignup ? "Create your YT-RAG account" : "Sign in to YT-RAG Studio"}
             </h1>
             <p style={styles.subtitle}>
@@ -196,42 +193,34 @@ export const AuthForm: React.FC<AuthFormProps> = ({ mode }) => {
 };
 
 const styles: { [key: string]: React.CSSProperties } = {
-  page: {
-    minHeight: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "24px",
-    background: "var(--bg-deep)",
-  },
   card: {
     width: "100%",
-    maxWidth: "440px",
-    padding: "32px",
+    padding: "30px",
     borderRadius: "16px",
     display: "flex",
     flexDirection: "column",
-    gap: "22px",
+    gap: "20px",
   },
   brandRow: {
     display: "flex",
     alignItems: "flex-start",
-    gap: "14px",
+    gap: "12px",
   },
   logoIcon: {
-    width: "40px",
-    height: "40px",
+    width: "36px",
+    height: "36px",
     flexShrink: 0,
-    borderRadius: "10px",
-    background: "rgba(255, 42, 42, 0.12)",
-    border: "1px solid rgba(255, 42, 42, 0.25)",
+    borderRadius: "9px",
+    background: "var(--primary)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
-    fontSize: "1.25rem",
-    fontWeight: 800,
+    fontSize: "1.22rem",
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    color: "var(--text-main)",
     marginBottom: "4px",
   },
   subtitle: {

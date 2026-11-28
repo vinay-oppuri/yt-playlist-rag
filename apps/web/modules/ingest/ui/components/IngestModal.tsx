@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight, Link2, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronRight, Link2, ListVideo } from "lucide-react";
 import {
   Badge,
   Button,
@@ -398,7 +398,7 @@ export const IngestModal: React.FC<IngestModalProps> = ({
                   color: "var(--text-muted)",
                 }}
               >
-                <Sparkles size={13} /> Verified Quick Presets
+                <ListVideo size={13} /> Verified Quick Presets
               </span>
               <Badge variant="secondary" style={{ fontSize: "0.66rem" }}>
                 1-click test

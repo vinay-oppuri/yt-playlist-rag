@@ -1,0 +1,117 @@
+/* Empty Studio Preview Stage — scoped under .ytr-studio-empty-demo */
+.ytr-studio-empty-demo .ss-stage {
+  --gutter: 20px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ss-well);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+
+.ytr-studio-empty-demo .ytr-se-win {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  width: 536px;
+  height: 296px;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.ytr-studio-empty-demo .ytr-se-win .ss-window__body {
+  background: var(--ss-surface);
+  padding: 16px 40px 16px 18px;
+  display: grid;
+  grid-template-columns: 184px 1fr;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.ytr-studio-empty-demo .ytr-se-player {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 112px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ytr-player-surface);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+
+.ytr-studio-empty-demo .ytr-se-player-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-studio-empty-demo .ytr-se-track {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(128, 128, 138, 0.25);
+}
+
+.ytr-studio-empty-demo .ytr-se-fill {
+  width: 58%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ytr-yt-red);
+}
+
+.ytr-studio-empty-demo .ytr-se-time {
+  font-family: var(--ss-mono);
+  font-size: 10.5px;
+  color: var(--ss-text-faint);
+}
+
+.ytr-studio-empty-demo .ytr-se-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ytr-studio-empty-demo .ytr-se-q {
+  align-self: flex-end;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--ss-ink-1);
+  color: var(--ss-text-strong);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ytr-studio-empty-demo .ytr-se-a {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ss-text);
+}
+
+.ytr-studio-empty-demo .ytr-se-cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--ss-accent);
+  color: #ffffff;
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ytr-studio-empty-demo .ss-stage[data-layout="compact"] .ytr-se-win {
+  top: 16px;
+  left: 16px;
+  width: 350px;
+  height: 240px;
+}
+
+.ytr-studio-empty-demo .ss-stage[data-layout="compact"] .ytr-se-win .ss-window__body {
+  grid-template-columns: 1fr;
+  padding: 12px 32px 12px 14px;
+}
+
+.ytr-studio-empty-demo .ss-stage[data-layout="compact"] .ytr-se-player {
+  display: none;
+}

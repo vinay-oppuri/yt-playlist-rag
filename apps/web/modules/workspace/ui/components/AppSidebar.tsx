@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Play,
   PlaySquare,
   Plus,
   Search,
@@ -136,25 +137,18 @@ export function AppSidebar({
           >
             <span
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 9,
-                background: "var(--accent-soft)",
-                border: "1px solid var(--accent-border)",
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                background: "var(--primary)",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
                 flexShrink: 0,
-                color: "var(--accent-yt)",
+                color: "#ffffff",
               }}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"
-                  fill="var(--accent-yt)"
-                />
-                <polygon points="10 15 15 12 10 9" fill="#ffffff" />
-              </svg>
+              <Play size={13} fill="#ffffff" strokeWidth={2} style={{ transform: "translateX(1px)" }} />
             </span>
             <span className="ui-sidebar-hide-collapsed" style={{ minWidth: 0 }}>
               <span

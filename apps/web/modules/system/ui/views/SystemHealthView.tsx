@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Cpu, Database, Globe, RefreshCw, ShieldCheck } from "lucide-react";
 import { API_BASE_URL } from "@/lib/env";
 
 interface HealthData {
@@ -75,7 +76,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               <h2 style={styles.statusTitle}>
                 {isHealthy ? "All RAG Services Operational" : "Backend Service Degraded / Offline"}
               </h2>
-              <span className={`badge ${isHealthy ? "badge-success" : "badge-yt"}`}>
+              <span className={`badge ${isHealthy ? "badge-success" : "badge-danger"}`}>
                 {health?.status?.toUpperCase() || "UNKNOWN"}
               </span>
             </div>
@@ -91,11 +92,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
           disabled={isLoading}
           style={{ whiteSpace: "nowrap" }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="23 4 23 10 17 10" />
-            <polyline points="1 20 1 14 7 14" />
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-          </svg>
+          <RefreshCw size={14} strokeWidth={1.85} />
           <span>{isLoading ? "Pinging..." : "Refresh Status"}</span>
         </button>
       </div>
@@ -106,11 +103,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
             <div style={styles.cardIconBox}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <ellipse cx="12" cy="5" rx="9" ry="3" />
-                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-              </svg>
+              <Database size={18} strokeWidth={1.85} />
             </div>
             <div>
               <h3 style={styles.cardTitle}>Qdrant Vector Database</h3>
@@ -145,10 +138,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         {/* Card 2: FastEmbed ONNX Pipeline */}
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
-            <div style={{ ...styles.cardIconBox, color: "#34d399", background: "rgba(52, 211, 153, 0.12)" }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
+            <div style={styles.cardIconBox}>
+              <Cpu size={18} strokeWidth={1.85} />
             </div>
             <div>
               <h3 style={styles.cardTitle}>FastEmbed ONNX Engine</h3>
@@ -191,10 +182,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         {/* Card 3: LLM & Anti-Hallucination Guardrails */}
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
-            <div style={{ ...styles.cardIconBox, color: "var(--accent-text)", background: "var(--accent-soft)" }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2a10 10 0 1 0 10 10H12V2z" />
-              </svg>
+            <div style={styles.cardIconBox}>
+              <ShieldCheck size={18} strokeWidth={1.85} />
             </div>
             <div>
               <h3 style={styles.cardTitle}>LLM & Anti-Hallucination Guardrails</h3>
@@ -227,12 +216,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         {/* Card 4: Multi-Language Caption Pipeline */}
         <div className="glass-panel" style={styles.card}>
           <div style={styles.cardHeader}>
-            <div style={{ ...styles.cardIconBox, color: "var(--warning-text)", background: "var(--warning-bg)" }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
+            <div style={styles.cardIconBox}>
+              <Globe size={18} strokeWidth={1.85} />
             </div>
             <div>
               <h3 style={styles.cardTitle}>Multi-Language & Disk Cache</h3>

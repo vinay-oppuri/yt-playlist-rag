@@ -183,7 +183,7 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  box-shadow: 0 2px 10px -3px rgba(124, 58, 237, 0.45);
+  box-shadow: 0 1px 2px rgba(15, 15, 15, 0.12);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -261,6 +261,11 @@ textarea:focus-visible {
   background: var(--warning-bg);
   border-color: var(--warning-border);
   color: var(--warning-text);
+}
+.badge-danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
 }
 
 /* Inputs */
@@ -365,13 +370,36 @@ textarea:focus-visible {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--bg-deep);
+}
+
+.auth-split {
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 3rem;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
-  background:
-    radial-gradient(circle at 18% 12%, var(--primary-glow), transparent 44%),
-    radial-gradient(circle at 82% 88%, rgba(239, 68, 68, 0.06), transparent 40%),
-    var(--bg-deep);
+}
+
+.auth-showcase-col {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 440px);
+    gap: 1.5rem;
+    padding: 4.5rem 1.25rem 2rem;
+  }
+  .auth-showcase-col {
+    display: none;
+  }
 }
 
 .card-interactive {
