@@ -2,12 +2,17 @@
 
 import os
 import re
+import time
 import uuid
 from typing import Any, Dict, List, Optional
 
 from qdrant_client import models
 
-from src.constants import DEFAULT_TRANSCRIPTS_COLLECTION, DEFAULT_VIDEOS_COLLECTION
+from src.constants import (
+    DEFAULT_PROFILES_COLLECTION,
+    DEFAULT_TRANSCRIPTS_COLLECTION,
+    DEFAULT_VIDEOS_COLLECTION,
+)
 
 RRF_RANK_CONSTANT = 60
 _QUERY_STOPWORDS = {
@@ -112,8 +117,220 @@ def _build_scope_filter(
     return False, models.Filter(should=should_conditions)
 
 
+def _resolve_profiles_collection(
+    collection_name: str, profiles_collection: Optional[str] = None
+) -> str:
+    """Choose the profile collection matching the target transcript collection."""
+    if profiles_collection:
+        return profiles_collection
+    if collection_name == DEFAULT_TRANSCRIPTS_COLLECTION:
+        return DEFAULT_PROFILES_COLLECTION
+    return f"{collection_name}_profiles"
+
+
 class RetrievalMixin:
     """Retrieval pipeline methods shared with the Qdrant-backed VectorStore."""
+
+    def get_overview_chunks(
+        self,
+        collection_name: str = DEFAULT_TRANSCRIPTS_COLLECTION,
+        videos_collection: str = DEFAULT_VIDEOS_COLLECTION,
+        limit: int = 5,
+        filter_video_id: Optional[str] = None,
+        filter_playlist_id: Optional[str] = None,
+        enable_jit: bool = True,
+        interrupt_background_ingest: bool = True,
+        allowed_video_ids: Optional[List[str]] = None,
+        allowed_playlist_ids: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Fetch representative transcript chunks for whole-video or playlist overview questions."""
+        t_overview = time.perf_counter()
+        empty_scope, scope_filter = _build_scope_filter(
+            allowed_video_ids=allowed_video_ids,
+            allowed_playlist_ids=allowed_playlist_ids,
+        )
+        if empty_scope:
+            return []
+
+        if interrupt_background_ingest:
+            self.stop_background_ingest(reason="overview_query")
+
+        self.ensure_collection(collection_name)
+
+        t_jit = time.perf_counter()
+        if enable_jit:
+            if filter_playlist_id and filter_playlist_id != "standalone":
+                self.reconcile_playlist_chunks(
+                    playlist_id=filter_playlist_id,
+                    transcripts_collection=collection_name,
+                    videos_collection=videos_collection,
+                )
+            if filter_video_id:
+                self.ensure_video_transcribed(
+                    video_id=filter_video_id,
+                    transcripts_collection=collection_name,
+                    videos_collection=videos_collection,
+                    playlist_id=filter_playlist_id,
+                )
+        print(
+            f"[Overview Step] 1/2 JIT & scope check (video={filter_video_id or 'all'}, "
+            f"jit={'on' if enable_jit else 'off'}) -> {(time.perf_counter() - t_jit) * 1000:.0f}ms",
+            flush=True,
+        )
+
+        t_scroll = time.perf_counter()
+
+        must_conditions: List[Any] = []
+        if scope_filter is not None:
+            must_conditions.append(scope_filter)
+        if filter_video_id:
+            must_conditions.append(
+                models.FieldCondition(
+                    key="video_id",
+                    match=models.MatchValue(value=filter_video_id),
+                )
+            )
+        if filter_playlist_id and filter_playlist_id != "standalone":
+            must_conditions.append(
+                models.FieldCondition(
+                    key="playlist_id",
+                    match=models.MatchValue(value=filter_playlist_id),
+                )
+            )
+        base_filter = models.Filter(must=must_conditions) if must_conditions else None
+
+        chosen_payloads: List[Dict[str, Any]] = []
+        target_count = max(1, limit)
+        if filter_video_id:
+            video_chunks: List[Dict[str, Any]] = []
+            offset = None
+            while len(video_chunks) < 512:
+                page, offset = self.client.scroll(
+                    collection_name=collection_name,
+                    scroll_filter=base_filter,
+                    limit=256,
+                    offset=offset,
+                    with_payload=True,
+                    with_vectors=False,
+                )
+                video_chunks.extend(point.payload for point in page if point.payload)
+                if offset is None or not page:
+                    break
+            video_chunks.sort(
+                key=lambda payload: (
+                    int(payload.get("chunk_index", 0)),
+                    float(payload.get("start", 0.0)),
+                )
+            )
+            if len(video_chunks) <= target_count:
+                chosen_payloads = video_chunks
+            else:
+                # Always include the opening chunk(s) plus evenly spaced chunks across the lecture.
+                indices = [0]
+                if target_count >= 2:
+                    indices.append(1)
+                remaining = target_count - len(indices)
+                if remaining > 0 and len(video_chunks) > 2:
+                    span_start = 2
+                    span_end = len(video_chunks) - 1
+                    for step in range(remaining):
+                        if remaining == 1:
+                            idx = (span_start + span_end) // 2
+                        else:
+                            idx = span_start + round(step * (span_end - span_start) / (remaining - 1))
+                        if idx not in indices:
+                            indices.append(idx)
+                chosen_payloads = [video_chunks[idx] for idx in sorted(set(indices))[:target_count]]
+        else:
+            opening_conditions = [
+                *must_conditions,
+                models.FieldCondition(
+                    key="chunk_index",
+                    range=models.Range(gte=0, lte=1),
+                ),
+            ]
+            points, _ = self.client.scroll(
+                collection_name=collection_name,
+                scroll_filter=models.Filter(must=opening_conditions),
+                limit=max(target_count * 4, 24),
+                with_payload=True,
+                with_vectors=False,
+            )
+            if not points:
+                points, _ = self.client.scroll(
+                    collection_name=collection_name,
+                    scroll_filter=base_filter,
+                    limit=max(target_count * 3, 15),
+                    with_payload=True,
+                    with_vectors=False,
+                )
+            by_video: Dict[str, List[Dict[str, Any]]] = {}
+            for point in points:
+                if not point.payload:
+                    continue
+                vid = str(point.payload.get("video_id") or "")
+                by_video.setdefault(vid, []).append(point.payload)
+            for payloads in by_video.values():
+                payloads.sort(
+                    key=lambda payload: (
+                        int(payload.get("chunk_index", 0)),
+                        float(payload.get("start", 0.0)),
+                    )
+                )
+            round_idx = 0
+            while len(chosen_payloads) < target_count:
+                added = False
+                for payloads in by_video.values():
+                    if round_idx < len(payloads):
+                        chosen_payloads.append(payloads[round_idx])
+                        added = True
+                        if len(chosen_payloads) >= target_count:
+                            break
+                if not added:
+                    break
+                round_idx += 1
+
+        results: List[Dict[str, Any]] = []
+        for payload in chosen_payloads:
+            start_val = float(payload.get("start", 0.0))
+            end_val = float(payload.get("end", start_val))
+            link_sec_val = int(payload.get("link_sec", max(0, int(start_val) - 5)))
+            text = str(payload.get("text", ""))
+            body = str(payload.get("body", text))
+            results.append(
+                {
+                    "score": 1.0,
+                    "rerank_score": 1.0,
+                    "confidence_score": 1.0,
+                    "transcript_lexical_score": 0.0,
+                    "title_lexical_score": 0.0,
+                    "fusion_score": 1.0,
+                    "bm25_score": 0.0,
+                    "bm25_rank": None,
+                    "profile_rank": None,
+                    "chunk_id": payload.get("chunk_id"),
+                    "text": text,
+                    "body": body,
+                    "start": start_val,
+                    "end": end_val,
+                    "link_sec": link_sec_val,
+                    "timestamp": payload.get("timestamp") or f"{int(start_val // 60):02d}:{int(start_val % 60):02d}",
+                    "duration": payload.get("duration", round(max(0.0, end_val - start_val), 2)),
+                    "video_id": payload.get("video_id"),
+                    "playlist_id": payload.get("playlist_id"),
+                    "video_title": str(payload.get("video_title", "")),
+                    "video_url": payload.get("video_url"),
+                    "chunk_index": payload.get("chunk_index"),
+                    "is_overview_chunk": True,
+                }
+            )
+        print(
+            f"[Overview Step] 2/2 Qdrant overview scroll -> {len(results)} chunks "
+            f"in {(time.perf_counter() - t_scroll) * 1000:.0f}ms "
+            f"(total {(time.perf_counter() - t_overview) * 1000:.0f}ms)",
+            flush=True,
+        )
+        return results
 
     def _rerank_with_cross_encoder(
         self,
@@ -187,6 +404,7 @@ class RetrievalMixin:
            and JIT-transcribes top matching unindexed videos before searching chunks.
         4. Returns matching chunks with relevance score, text, and timestamp links.
         """
+        t_search_start = time.perf_counter()
         empty_scope, scope_filter = _build_scope_filter(
             allowed_video_ids=allowed_video_ids,
             allowed_playlist_ids=allowed_playlist_ids,
@@ -201,6 +419,7 @@ class RetrievalMixin:
 
         self.ensure_collection(collection_name)
 
+        t_jit = time.perf_counter()
         if enable_jit:
             if filter_playlist_id and filter_playlist_id != "standalone":
                 self.reconcile_playlist_chunks(
@@ -239,7 +458,8 @@ class RetrievalMixin:
                         if score >= threshold and not is_transcribed:
                             print(
                                 f"[Query JIT] Query '{query}' matched unindexed lecture '{cand.get('title')}' "
-                                f"(relevance={score:.3f}). Fetching transcript and chunking on-demand..."
+                                f"(relevance={score:.3f}). Fetching transcript and chunking on-demand...",
+                                flush=True,
                             )
                             self.ensure_video_transcribed(
                                 video_id=cand["video_id"],
@@ -250,23 +470,48 @@ class RetrievalMixin:
                                 playlist_id=cand.get("playlist_id") or filter_playlist_id,
                             )
                 except Exception as e:
-                    print(f"[Two-Tier Routing] Note: {e}")
-
-        profile_candidates = self.search_video_profiles(
-            query=query,
-            filter_playlist_id=filter_playlist_id,
-            filter_video_id=filter_video_id,
-            limit=12,
-            allowed_video_ids=allowed_video_ids,
-            allowed_playlist_ids=allowed_playlist_ids,
+                    print(f"[Two-Tier Routing] Note: {e}", flush=True)
+        print(
+            f"[Query Step] 1/6 Routing & JIT check (video={filter_video_id or 'all'}, "
+            f"jit={'on' if enable_jit else 'off'}) -> {(time.perf_counter() - t_jit) * 1000:.0f}ms",
+            flush=True,
         )
-        profile_ranks = {
-            profile.get("video_id"): rank
-            for rank, profile in enumerate(profile_candidates, start=1)
-            if profile.get("video_id")
-        }
 
+        t_profile = time.perf_counter()
+        if filter_video_id:
+            profile_candidates = []
+            profile_ranks = {}
+            print(
+                "[Query Step] 2/6 Video profile lookup -> skipped (single-video filter)",
+                flush=True,
+            )
+        else:
+            profile_candidates = self.search_video_profiles(
+                query=query,
+                collection_name=_resolve_profiles_collection(collection_name),
+                filter_playlist_id=filter_playlist_id,
+                filter_video_id=filter_video_id,
+                limit=12,
+                allowed_video_ids=allowed_video_ids,
+                allowed_playlist_ids=allowed_playlist_ids,
+            )
+            profile_ranks = {
+                profile.get("video_id"): rank
+                for rank, profile in enumerate(profile_candidates, start=1)
+                if profile.get("video_id")
+            }
+            print(
+                f"[Query Step] 2/6 Video profile lookup -> {len(profile_candidates)} profiles "
+                f"in {(time.perf_counter() - t_profile) * 1000:.0f}ms",
+                flush=True,
+            )
+
+        t_embed = time.perf_counter()
         query_vector = self.embed_query(query)
+        print(
+            f"[Query Step] 3/6 Embed query -> {(time.perf_counter() - t_embed) * 1000:.0f}ms",
+            flush=True,
+        )
 
         must_conditions: List[Any] = []
         if scope_filter is not None:
@@ -289,6 +534,7 @@ class RetrievalMixin:
         query_filter = models.Filter(must=must_conditions) if must_conditions else None
 
         candidate_limit = min(max(limit * 5, 50), 200)
+        t_dense = time.perf_counter()
         response = self.client.query_points(
             collection_name=collection_name,
             query=query_vector,
@@ -296,6 +542,7 @@ class RetrievalMixin:
             limit=candidate_limit,
             with_payload=True,
         )
+        dense_ms = (time.perf_counter() - t_dense) * 1000
 
         dense_rank_by_id = {
             str(point.id): rank for rank, point in enumerate(response.points, start=1)
@@ -307,6 +554,7 @@ class RetrievalMixin:
         bm25_rank_by_id: Dict[str, int] = {}
         bm25_score_by_id: Dict[str, float] = {}
         bm25_query = " ".join(dict.fromkeys(_query_terms(query))) or query.strip()
+        t_bm25 = time.perf_counter()
         try:
             bm25_response = self.client.query_points(
                 collection_name=collection_name,
@@ -347,7 +595,10 @@ class RetrievalMixin:
         except Exception as exc:
             # Keep older/external Qdrant deployments usable while they upgrade;
             # dense and exact-token retrieval remain available as a fallback.
-            print(f"[BM25] Text scoring unavailable for '{collection_name}': {exc}")
+            print(f"[BM25] Text scoring unavailable for '{collection_name}': {exc}", flush=True)
+        bm25_ms = (time.perf_counter() - t_bm25) * 1000
+
+        t_lex = time.perf_counter()
         lexical_conditions = list(must_conditions)
         lexical_points = self._lexical_candidates(
             collection_name, "body", query, candidate_limit, lexical_conditions
@@ -356,6 +607,12 @@ class RetrievalMixin:
             collection_name, "video_title", query, candidate_limit, lexical_conditions
         )
         lexical_points.update({point_id: point for point_id, point in title_points.items() if point_id not in lexical_points})
+        lex_ms = (time.perf_counter() - t_lex) * 1000
+        print(
+            f"[Query Step] 4/6 Qdrant search -> dense={len(dense_rank_by_id)} ({dense_ms:.0f}ms), "
+            f"bm25={len(bm25_rank_by_id)} ({bm25_ms:.0f}ms), lexical={len(lexical_points)} ({lex_ms:.0f}ms)",
+            flush=True,
+        )
         query_terms = set(_query_terms(query))
         lexical_coverage_by_id = {}
         for point_id, point in lexical_points.items():
@@ -447,8 +704,24 @@ class RetrievalMixin:
             )
         results.sort(key=lambda item: (item["fusion_score"], item["confidence_score"]), reverse=True)
         rerank_candidate_limit = min(max(limit * 3, 15), 60)
-        reranked = self._rerank_with_cross_encoder(query, results[:rerank_candidate_limit])
-        return _diversify_results(reranked, limit)
+        t_rerank = time.perf_counter()
+        shortlist = results[:rerank_candidate_limit]
+        reranked = self._rerank_with_cross_encoder(query, shortlist)
+        rerank_ms = (time.perf_counter() - t_rerank) * 1000
+        print(
+            f"[Query Step] 5/6 Cross-encoder rerank ({self._reranker_model_name or 'none'}) "
+            f"-> {len(shortlist)} candidates in {rerank_ms:.0f}ms",
+            flush=True,
+        )
+        t_mmr = time.perf_counter()
+        diversified = _diversify_results(reranked, limit)
+        print(
+            f"[Query Step] 6/6 MMR diversify -> {len(diversified)} hits in "
+            f"{(time.perf_counter() - t_mmr) * 1000:.0f}ms "
+            f"(total search {(time.perf_counter() - t_search_start) * 1000:.0f}ms)",
+            flush=True,
+        )
+        return diversified
 
     def expand_neighbors(
         self,

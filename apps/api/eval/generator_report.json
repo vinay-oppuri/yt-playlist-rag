@@ -1,0 +1,252 @@
+{
+  "evaluation": "generator_component",
+  "dataset": "eval\\generator.json",
+  "case_count": 6,
+  "automated_passes": 0,
+  "metrics": {
+    "citation_structure_rate": 0.3333333333333333,
+    "expected_citation_match_rate": 0.3333333333333333,
+    "refusal_accuracy": null,
+    "answerable_cases": 6,
+    "refusal_cases": 0
+  },
+  "deepeval_metric_means": {
+    "citation_faithfulness": {
+      "mean_score": 1.0,
+      "cases_scored": 1
+    },
+    "faithfulness": {
+      "mean_score": 1.0,
+      "cases_scored": 1
+    },
+    "reference_alignment": {
+      "mean_score": 1.0,
+      "cases_scored": 1
+    }
+  },
+  "limitations": [
+    "DeepEval scores are heuristic and are not proof of semantic entailment.",
+    "A person must review each factual claim and whether its citation supports it."
+  ],
+  "cases": [
+    {
+      "case_id": "frozen-answer-001",
+      "group": "campusx_fastapi",
+      "question": "What does Pydantic do, and why is it useful?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "Pydantic helps you perform type validation and complex data validation [1]. It also assists in building data models and structuring complex data easily [1]. Pydantic is useful because type and data validation are crucial aspects of software programming, especially when building production-grade software [1]. It is used in many places, such as when building APIs [1].",
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "citation_structure_valid": true,
+      "expected_citation_match": true,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "Pydantic is a Python library.",
+        "It helps with type or data validation."
+      ],
+      "reference_answer": "Pydantic helps build data models and perform type validation as well as complex data validation.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [
+        {
+          "citation_index": 1,
+          "video_title": "Video lRArylZCeOs",
+          "timestamp": "0:31",
+          "start_sec": 31,
+          "video_id": "lRArylZCeOs",
+          "video_url": "https://www.youtube.com/watch?v=lRArylZCeOs&t=31s",
+          "score": null,
+          "preview": "variable and store integer values in it , and you can also store string values in that same variable. Now, for beginners, this feature is great. But if you go to write production-g"
+        }
+      ],
+      "deepeval_metrics": {
+        "faithfulness": {
+          "score": 1.0,
+          "success": true,
+          "reason": "The score is 1.00 because the actual output is perfectly faithful to the retrieval context. Great job!"
+        },
+        "answer_relevancy": {
+          "score": null,
+          "success": false,
+          "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-2.5-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 9.239442402s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-2.5-flash', 'location': 'global'}, 'quotaValue': '5'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '9s'}]}}"
+        },
+        "reference_alignment": {
+          "score": null,
+          "success": false,
+          "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-2.5-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 56.706440003s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-2.5-flash', 'location': 'global'}, 'quotaValue': '5'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '56s'}]}}"
+        },
+        "citation_faithfulness": {
+          "score": 1.0,
+          "success": true,
+          "reason": "All claims in the candidate answer are directly supported by passage [1], and all citations correctly point to passage [1]."
+        }
+      },
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "frozen-answer-002",
+      "group": "strivers_a2z",
+      "question": "What is the GCD of 9 and 12, and why?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "The GCD (Greatest Common Divisor) of 9 and 12 is 3 [1]. This is because 3 is the largest number that divides both 9 and 12 [1].",
+      "provider": "gemini",
+      "model": "gemini-2.5-flash",
+      "citation_structure_valid": true,
+      "expected_citation_match": true,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "The GCD is 3.",
+        "3 is the largest number that divides both 9 and 12."
+      ],
+      "reference_answer": "The GCD of 9 and 12 is 3 because 3 is the largest number that divides both.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [
+        {
+          "citation_index": 1,
+          "video_title": "Basic Maths for DSA | Euclidean Algorithm | Strivers A2Z DSA Course",
+          "timestamp": "45:27",
+          "start_sec": 2727,
+          "video_id": "1xNbjMdbjug",
+          "video_url": "https://www.youtube.com/watch?v=1xNbjMdbjug&t=2727s",
+          "score": null,
+          "preview": "If I write down all the factors of 12, it is 1, 2, uh 6, and 12. Even 3, 4. And these are all the factors of 12. So, if I ask you the common factors, the common factors if I go ahe"
+        }
+      ],
+      "deepeval_metrics": {
+        "faithfulness": {
+          "score": null,
+          "success": false,
+          "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+        },
+        "answer_relevancy": {
+          "score": null,
+          "success": false,
+          "error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+        },
+        "reference_alignment": {
+          "score": 1.0,
+          "success": true,
+          "reason": "The actual output directly and accurately answers the input question, providing both the GCD and the reason. It conveys the key meaning of the expected output, with minor stylistic differences that do not alter the core information. All information presented is factually supported by the retrieval context, specifically stating that the GCD of 9 and 12 is 3 because 3 is the largest number that divides both."
+        },
+        "citation_faithfulness": {
+          "score": null,
+          "success": false,
+          "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 5, model: gemini-2.5-flash, description: Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 10.00843682s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per minute limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-2.5-flash'}, 'quotaValue': '5'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '10s'}]}}"
+        }
+      },
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "frozen-answer-003",
+      "group": "strivers_a2z",
+      "question": "What is a hash collision?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "[LLM Note: Gemini API error (ClientError). Showing top retrieved timestamps and excerpts below.]",
+      "provider": "none",
+      "model": "none",
+      "citation_structure_valid": false,
+      "expected_citation_match": false,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "A collision occurs when multiple keys map to the same hash location."
+      ],
+      "reference_answer": "A hash collision happens when multiple keys end up at the same hash value or index.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [],
+      "deepeval_metrics": {},
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "frozen-answer-004",
+      "group": "strivers_a2z",
+      "question": "When is a graph bipartite according to the two-color rule?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "[LLM Note: Gemini API error (ClientError). Showing top retrieved timestamps and excerpts below.]",
+      "provider": "none",
+      "model": "none",
+      "citation_structure_valid": false,
+      "expected_citation_match": false,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "The graph can be colored with two colors.",
+        "Adjacent nodes must have different colors."
+      ],
+      "reference_answer": "A graph is bipartite when it can be colored with two colors so adjacent nodes have different colors.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [],
+      "deepeval_metrics": {},
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "frozen-answer-005",
+      "group": "strivers_a2z",
+      "question": "How does a hash map help solve two sum?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "[LLM Note: Gemini API error (ClientError). Showing top retrieved timestamps and excerpts below.]",
+      "provider": "none",
+      "model": "none",
+      "citation_structure_valid": false,
+      "expected_citation_match": false,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "For each value, look for the complement needed to reach the target.",
+        "A map can record values already seen."
+      ],
+      "reference_answer": "For two sum, store values already seen in a map and check whether the complement needed for the target is present.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [],
+      "deepeval_metrics": {},
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    },
+    {
+      "case_id": "frozen-answer-006",
+      "group": "strivers_a2z",
+      "question": "Why is time complexity not the number of seconds a program takes?",
+      "review_status": "seed_label",
+      "expected_refusal": false,
+      "answer": "[LLM Note: Gemini API error (ClientError). Showing top retrieved timestamps and excerpts below.]",
+      "provider": "none",
+      "model": "none",
+      "citation_structure_valid": false,
+      "expected_citation_match": false,
+      "passed_automated_checks": false,
+      "expected_claims": [
+        "Elapsed time depends on the machine or its configuration.",
+        "Time complexity describes how running time grows with input size."
+      ],
+      "reference_answer": "Elapsed seconds depend on the computer and its configuration. Time complexity describes how running time grows with input size.",
+      "answer_source": "transcript_grounded_summary",
+      "citations": [],
+      "deepeval_metrics": {},
+      "human_review": {
+        "factual_support": null,
+        "citation_entailment": null,
+        "notes": ""
+      }
+    }
+  ]
+}

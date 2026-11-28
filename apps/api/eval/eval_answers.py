@@ -11,6 +11,7 @@ Run from apps/api:
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -81,6 +82,7 @@ def run_eval(
     if disable_reranker:
         store._reranker_model_name = "none"
 
+    os.environ.setdefault("GEMINI_MAX_RETRIES", "6")
     try:
         metrics = {} if skip_deepeval else build_metrics("pipeline")
     except RuntimeError as exc:
@@ -91,9 +93,10 @@ def run_eval(
     automated_passes = 0
     judged_cases = 0
     metric_measurements = []
-    print(f"\nRunning {len(selected)} answer cases (group={group or 'all'})\n")
+    print(f"\nRunning {len(selected)} answer cases (group={group or 'all'})\n", flush=True)
     for index, case in enumerate(selected, start=1):
         question = str(case["question"]).strip()
+        print(f"\n[{index}/{len(selected)}] Evaluating pipeline: {question}", flush=True)
         try:
             result = generate_answer(
                 question=question,
@@ -165,7 +168,7 @@ def run_eval(
                     "notes": "",
                 },
             }
-            print(f"{index}: {'PASS' if automated_pass else 'REVIEW'} | {question}")
+            print(f"{index}: {'PASS' if automated_pass else 'REVIEW'} | {question}", flush=True)
         except Exception as exc:
             report_case = {
                 "question": question,
@@ -179,7 +182,7 @@ def run_eval(
                     "notes": "",
                 },
             }
-            print(f"{index}: ERROR | {question} | {exc}")
+            print(f"{index}: ERROR | {question} | {exc}", flush=True)
         reports.append(report_case)
 
     report = {

@@ -10,6 +10,7 @@ Run from apps/api:
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -68,6 +69,7 @@ def run_eval(
         print("[WARN] No generator cases selected.")
         return 0
 
+    os.environ.setdefault("GEMINI_MAX_RETRIES", "6")
     try:
         metrics = {} if skip_deepeval else build_metrics("generator")
     except RuntimeError as exc:
@@ -83,6 +85,7 @@ def run_eval(
     correct_refusals = 0
     measurements = []
     for index, case in enumerate(selected, start=1):
+        print(f"\n[{index}/{len(selected)}] Evaluating generator: {case['question']}", flush=True)
         evidence = case["evidence"]
         expected_refusal = case.get("expected_refusal") is True
         expected_answerable += int(not expected_refusal)
@@ -90,6 +93,7 @@ def run_eval(
         prompt = f"EXCERPTS:\n{build_excerpts_context(evidence)}\n\nQUESTION: {case['question']}"
         try:
             raw_answer, provider, model = dispatch_llm(SYSTEM_PROMPT, prompt)
+            print(f"  [LLM] provider={provider}, model={model}", flush=True)
             refusal_returned = REFUSAL_MESSAGE.lower() in raw_answer.lower()
             normalized_answer, citations = filter_and_renumber_citations(raw_answer, evidence)
             citation_ok = _is_expected_citation(case, citations)
@@ -166,7 +170,7 @@ def run_eval(
             }
         passes += int(passed)
         reports.append(report)
-        print(f"{index}: {'PASS' if passed else 'REVIEW'} | {case['question']}")
+        print(f"{index}: {'PASS' if passed else 'REVIEW'} | {case['question']}", flush=True)
 
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)

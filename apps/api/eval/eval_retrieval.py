@@ -220,7 +220,7 @@ def run_eval(
             expected_label = f"{','.join(sorted(expected_videos))}@{expected_sec}s"
 
         short_question = question[:55] + "..." if len(question) > 58 else question
-        print(f"{index:<4} {result_label:<9} {rank_label:<6} {short_question:<58} {expected_label}")
+        print(f"{index:<4} {result_label:<9} {rank_label:<6} {short_question:<58} {expected_label}", flush=True)
         reports.append({
             "question": question,
             "query_language": case.get("query_language", "en"),

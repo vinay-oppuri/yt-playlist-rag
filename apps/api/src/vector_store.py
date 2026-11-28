@@ -93,16 +93,16 @@ class VectorStore(RetrievalMixin):
         headers = {"api-key": api_key} if api_key else {}
 
         try:
-            res = httpx.get(f"{self.target_url.rstrip('/')}/readyz", headers=headers, timeout=2.0)
+            res = httpx.get(f"{self.target_url.rstrip('/')}/readyz", headers=headers, timeout=5.0)
             if res.status_code == 200:
                 print(f"Connected to Qdrant server at {self.target_url}")
-                return QdrantClient(url=self.target_url, api_key=api_key)
+                return QdrantClient(url=self.target_url, api_key=api_key, timeout=15.0)
         except Exception:
             pass
 
         if api_key:
             try:
-                client = QdrantClient(url=self.target_url, api_key=api_key)
+                client = QdrantClient(url=self.target_url, api_key=api_key, timeout=15.0)
                 client.get_collections()
                 print(f"Connected to Qdrant server at {self.target_url}")
                 return client
@@ -220,26 +220,33 @@ class VectorStore(RetrievalMixin):
         limit: int,
         extra_conditions: Optional[List[Any]] = None,
     ) -> Dict[str, Any]:
-        """Fetch exact-token candidates from Qdrant's full-text payload index."""
+        """Fetch exact-token candidates from Qdrant's full-text payload index in one query."""
+        terms = list(dict.fromkeys(_query_terms(query)))
+        if not terms:
+            return {}
+        term_conditions = [
+            models.FieldCondition(key=field_name, match=models.MatchText(text=term))
+            for term in terms
+        ]
+        must_conditions = list(extra_conditions or [])
+        if len(term_conditions) == 1:
+            must_conditions.append(term_conditions[0])
+        else:
+            must_conditions.append(models.Filter(should=term_conditions))
+
         candidates: Dict[str, Any] = {}
-        for term in dict.fromkeys(_query_terms(query)):
-            conditions = list(extra_conditions or [])
-            conditions.append(models.FieldCondition(
-                key=field_name,
-                match=models.MatchText(text=term),
-            ))
-            try:
-                points, _ = self.client.scroll(
-                    collection_name=collection_name,
-                    scroll_filter=models.Filter(must=conditions),
-                    limit=limit,
-                    with_payload=True,
-                    with_vectors=False,
-                )
-                for point in points:
-                    candidates[str(point.id)] = point
-            except Exception as exc:
-                print(f"[Qdrant] Full-text lookup for {field_name} failed: {exc}")
+        try:
+            points, _ = self.client.scroll(
+                collection_name=collection_name,
+                scroll_filter=models.Filter(must=must_conditions),
+                limit=limit,
+                with_payload=True,
+                with_vectors=False,
+            )
+            for point in points:
+                candidates[str(point.id)] = point
+        except Exception as exc:
+            print(f"[Qdrant] Full-text lookup for {field_name} failed: {exc}", flush=True)
         return candidates
 
     def embed_texts(self, texts: List[str], batch_size: int = 64) -> List[List[float]]:
@@ -1013,13 +1020,13 @@ class VectorStore(RetrievalMixin):
                             chunk_cnt = 1
                         chunk_cnt = self.refresh_indexed_video_metadata(
                             video_id=video_id,
-                            transcripts_collection=collection_name,
+                            transcripts_collection=transcripts_collection,
                             videos_collection=videos_collection,
                             playlist_id=playlist_id,
                         ) or chunk_cnt
                         self.ensure_video_profile(
                             video_id=video_id,
-                            transcripts_collection=collection_name,
+                            transcripts_collection=transcripts_collection,
                             videos_collection=videos_collection,
                             playlist_id=playlist_id,
                         )
