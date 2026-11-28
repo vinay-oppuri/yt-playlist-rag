@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/modules/auth/server/actions/session";
+import { getServerSession } from "@/modules/auth/server/actions";
 import {
   deleteUserConversation,
   getUserConversationWithMessages,
-} from "@/modules/chat/server/actions/conversations";
+} from "@/modules/chat/server/actions";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

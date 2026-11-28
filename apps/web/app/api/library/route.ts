@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/modules/auth/server/actions/session";
-import { deleteUserSource, listUserSources } from "@/modules/settings/server/actions/library";
+import { getServerSession } from "@/modules/auth/server/actions";
+import { deleteUserSource, listUserSources } from "@/modules/settings/server/actions";
 
 export async function GET() {
   const session = await getServerSession();

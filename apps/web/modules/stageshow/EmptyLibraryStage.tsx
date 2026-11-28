@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Connector, Stage, Text, type Rect } from "@/app/kit";
-import { useAppTheme } from "@/modules/workspace/ui/components/ThemeToggle";
+import { useAppTheme } from "@/modules/workspace/ui/components/theme-toggle";
 import "./yt-rag-web-look.css";
 import "./EmptyLibraryStage.css";
 

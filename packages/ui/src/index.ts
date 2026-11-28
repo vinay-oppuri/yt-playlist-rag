@@ -42,6 +42,7 @@ export {
 } from "./dropdown-menu";
 export { Input, Label } from "./input";
 export { Separator } from "./separator";
+export { Skeleton } from "./skeleton";
 export {
   Sidebar,
   SidebarContent,

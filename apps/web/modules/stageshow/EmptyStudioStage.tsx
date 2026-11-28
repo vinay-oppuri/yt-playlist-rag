@@ -3,7 +3,7 @@
 import React from "react";
 import { Play } from "lucide-react";
 import { Bar, Stage, Text, Window } from "@/app/kit";
-import { useAppTheme } from "@/modules/workspace/ui/components/ThemeToggle";
+import { useAppTheme } from "@/modules/workspace/ui/components/theme-toggle";
 import "./yt-rag-web-look.css";
 import "./EmptyStudioStage.css";
 

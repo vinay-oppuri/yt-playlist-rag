@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ThemeSync } from "@/modules/workspace/ui/components/ThemeToggle";
+import { ThemeSync } from "@/modules/workspace/ui/components/theme-toggle";
 import "./globals.css";
 
 export const metadata: Metadata = {

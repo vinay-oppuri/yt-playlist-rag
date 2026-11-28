@@ -456,7 +456,9 @@ html.dark {
   flex-direction: column;
   position: sticky;
   top: 0;
+  align-self: flex-start;
   height: 100vh;
+  height: 100dvh;
   transition: width 0.2s ease;
 }
 .ui-sidebar[data-collapsed="true"] {
@@ -537,4 +539,19 @@ html.dark {
   display: flex;
   flex-direction: column;
   background: var(--ui-bg);
+}
+
+/* ── Skeleton ──────────────────────────────────────────────────── */
+.ui-skeleton {
+  border-radius: 10px;
+  background: var(--ui-surface-subtle, rgba(148, 163, 184, 0.16));
+  animation: ui-pulse 1.5s ease-in-out infinite;
+}
+@keyframes ui-pulse {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.42;
+  }
 }

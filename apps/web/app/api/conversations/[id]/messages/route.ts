@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/modules/auth/server/actions/session";
-import {
-  appendConversationMessages,
-  type AppendMessageInput,
-} from "@/modules/chat/server/actions/conversations";
+import { getServerSession } from "@/modules/auth/server/actions";
+import { appendConversationMessages } from "@/modules/chat/server/actions";
+import type { AppendMessageInput } from "@/modules/chat/types";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
 import { PanelLeft } from "lucide-react";
 import { Button } from "./button";
 import { Drawer, DrawerContent, DrawerTitle } from "./drawer";
@@ -110,18 +111,20 @@ export function SidebarMenuItem({ className, ...props }: React.HTMLAttributes<HT
 
 interface SidebarMenuButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isActive?: boolean;
+  asChild?: boolean;
 }
 
 export const SidebarMenuButton = React.forwardRef<HTMLButtonElement, SidebarMenuButtonProps>(
-  ({ className, isActive = false, type = "button", onClick, ...props }, ref) => {
+  ({ className, isActive = false, asChild = false, type = "button", onClick, ...props }, ref) => {
     const { setMobileOpen } = useSidebar();
+    const Comp = asChild ? Slot : "button";
     return (
-      <button
+      <Comp
         ref={ref}
-        type={type}
+        type={asChild ? undefined : type}
         data-active={isActive}
         className={cn("ui-sidebar-menu-btn", className)}
-        onClick={(e) => {
+        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
           onClick?.(e);
           setMobileOpen(false);
         }}

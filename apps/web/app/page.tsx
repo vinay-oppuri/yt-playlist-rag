@@ -1,5 +1,5 @@
-import { WorkspaceView } from "@/modules/workspace/ui/views/WorkspaceView";
+import { redirect } from "next/navigation";
 
 export default function HomePage() {
-  return <WorkspaceView />;
+  redirect("/dashboard");
 }

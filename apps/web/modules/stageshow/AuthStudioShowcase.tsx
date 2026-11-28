@@ -15,7 +15,7 @@ import {
   Window,
   type Act,
 } from "@/app/kit";
-import { useAppTheme } from "@/modules/workspace/ui/components/ThemeToggle";
+import { useAppTheme } from "@/modules/workspace/ui/components/theme-toggle";
 import "./yt-rag-web-look.css";
 import "./AuthStudioShowcase.css";
 

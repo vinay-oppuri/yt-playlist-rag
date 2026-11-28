@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/modules/auth/server/actions/session";
+import { getServerSession } from "@/modules/auth/server/actions";
 import {
   createUserConversation,
   listUserConversations,
-  type CreateConversationInput,
-} from "@/modules/chat/server/actions/conversations";
+} from "@/modules/chat/server/actions";
+import type { CreateConversationInput } from "@/modules/chat/types";
 
 export async function GET() {
   const session = await getServerSession();
