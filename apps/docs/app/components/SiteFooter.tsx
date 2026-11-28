@@ -5,15 +5,15 @@ import Link from "next/link";
 import { ArrowUpRight, Play } from "lucide-react";
 
 export const SiteFooter: React.FC = () => {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || "http://127.0.0.1:8000";
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${apiBaseUrl}/api/health`)
-      .then((res) => {
-        if (!cancelled) setApiStatus(res.ok ? "online" : "offline");
+    fetch("/api/health-status")
+      .then((res) => (res.ok ? res.json() : { status: "offline" }))
+      .then((data: { status?: string }) => {
+        if (!cancelled) setApiStatus(data.status === "online" ? "online" : "offline");
       })
       .catch(() => {
         if (!cancelled) setApiStatus("offline");
@@ -21,7 +21,7 @@ export const SiteFooter: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl]);
+  }, []);
 
   return (
     <footer className="footer">
@@ -30,9 +30,9 @@ export const SiteFooter: React.FC = () => {
           <div className="footer-brand">
             <Link href="/" className="footer-logo">
               <span className="brand-mark brand-mark-sm" aria-hidden="true">
-                <Play size={10} fill="currentColor" strokeWidth={2} />
+                <Play size={10} fill="currentColor" strokeWidth={2} style={{ transform: "translateX(1px)" }} />
               </span>
-              <span className="grad-text">YT-RAG</span>
+              <span>YT-RAG</span>
             </Link>
             <p className="footer-tagline">Timestamp-grounded Q&amp;A for YouTube playlists.</p>
           </div>
@@ -40,7 +40,7 @@ export const SiteFooter: React.FC = () => {
           <div className="footer-links">
             <Link href="/#overview">Workspace</Link>
             <Link href="/#features">Capabilities</Link>
-            <Link href="/#how-it-works">How it works</Link>
+            <Link href="/#how-it-works">Workflow</Link>
             <Link href="/#faq">FAQ</Link>
             <Link href="/docs">Docs</Link>
             <a href={appUrl} target="_blank" rel="noopener noreferrer" className="footer-studio-link">

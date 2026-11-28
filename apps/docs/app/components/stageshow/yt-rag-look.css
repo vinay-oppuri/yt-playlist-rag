@@ -1,0 +1,72 @@
+/* YT-RAG product look tokens for Stageshow scenes */
+.ytr-stage .ss-stage {
+  --ss-font: system-ui, -apple-system, 'Inter', sans-serif;
+  --ss-mono: ui-monospace, 'SFMono-Regular', Consolas, 'IBM Plex Mono', monospace;
+
+  --ss-well: #f2f2f5;
+  --ss-canvas: #fafafa;
+  --ss-chrome: #ffffff;
+  --ss-surface: #ffffff;
+  --ss-raised: #ffffff;
+
+  --ss-line: rgba(15, 15, 15, 0.08);
+  --ss-line-faint: rgba(15, 15, 15, 0.05);
+
+  --ss-text-strong: #0f0f0f;
+  --ss-text: #4b5563;
+  --ss-text-faint: #6b7280;
+
+  --ss-icon: #52525b;
+  --ss-icon-faint: #a1a1aa;
+
+  --ss-accent: #7c3aed;
+  --ss-accent-2: #a78bfa;
+  --ss-accent-soft: rgba(124, 58, 237, 0.11);
+  --ss-accent-text: #6d28d9;
+
+  --ss-success: #10b981;
+  --ss-success-soft: rgba(16, 185, 129, 0.12);
+  --ss-success-text: #047857;
+
+  --ss-danger: #ef4444;
+  --ss-danger-soft: rgba(239, 68, 68, 0.1);
+  --ss-danger-text: #b91c1c;
+
+  --ss-warning: #f59e0b;
+  --ss-warning-soft: rgba(245, 158, 11, 0.14);
+  --ss-warning-text: #b45309;
+
+  --ss-radius-sm: 6px;
+  --ss-radius-md: 8px;
+  --ss-radius-lg: 10px;
+  --ss-radius-window: 12px;
+  --ss-control: 34px;
+  --ss-row: 28px;
+
+  --ytr-yt-red: #ef4444;
+  --ytr-player-bg: #141417;
+  --ytr-player-line: rgba(255, 255, 255, 0.12);
+}
+
+.ytr-stage .ss-stage[data-theme="dark"] {
+  --ss-well: #09090b;
+  --ss-canvas: #111115;
+  --ss-chrome: #141419;
+  --ss-surface: #141419;
+  --ss-raised: #1b1b23;
+
+  --ss-line: rgba(255, 255, 255, 0.09);
+  --ss-line-faint: rgba(255, 255, 255, 0.05);
+
+  --ss-text-strong: #f4f4f5;
+  --ss-text: #a1a1aa;
+  --ss-text-faint: #71717a;
+
+  --ss-icon: #a1a1aa;
+  --ss-icon-faint: #52525b;
+
+  --ss-accent: #8b5cf6;
+  --ss-accent-2: #c4b5fd;
+  --ss-accent-soft: rgba(139, 92, 246, 0.16);
+  --ss-accent-text: #c4b5fd;
+}

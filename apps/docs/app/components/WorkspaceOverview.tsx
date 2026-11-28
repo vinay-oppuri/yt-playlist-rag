@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, Check, Play, Search } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { WORKSPACE_VIEWS } from "../data/docsContent";
 import { FeatureIcon } from "./FeatureIcon";
 import { CornerDots } from "./SiteNav";
+import { WorkspaceTourDemo, type TourTabId } from "./stageshow/WorkspaceTourDemos";
 
 export const WorkspaceOverview: React.FC = () => {
-  const [activeView, setActiveView] = useState<(typeof WORKSPACE_VIEWS)[number]["id"]>("studio");
+  const [activeView, setActiveView] = useState<TourTabId>("studio");
+  const [replayCount, setReplayCount] = useState(0);
   const selected = WORKSPACE_VIEWS.find((v) => v.id === activeView) || WORKSPACE_VIEWS[0]!;
 
   return (
@@ -51,127 +53,18 @@ export const WorkspaceOverview: React.FC = () => {
                   </li>
                 ))}
               </ul>
+              <button
+                type="button"
+                className="overview-replay"
+                onClick={() => setReplayCount((n) => n + 1)}
+              >
+                <RotateCcw size={13} strokeWidth={2} />
+                <span>Replay scene</span>
+              </button>
             </div>
 
-            <div className="mock-window">
-              <div className="mock-window-bar">
-                <span className="mock-window-title">{selected.mockHeader}</span>
-                <span className="mock-window-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-
-              {activeView === "dashboard" && (
-                <div className="mock-content">
-                  <div className="mock-table-row mock-table-head">
-                    <span>Playlist / Video</span>
-                    <span>Status</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">FastAPI Complete Course (18 videos)</div>
-                      <div className="mock-progress-track">
-                        <div className="mock-progress-fill" style={{ width: "68%" }} />
-                      </div>
-                    </div>
-                    <span className="mock-status-mono">12 / 18 ready</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Striver A2Z DSA · Binary Search</div>
-                      <div className="mock-row-meta">42:18 · Indexed</div>
-                    </div>
-                    <span className="mock-action-link">
-                      Open <ArrowUpRight size={12} />
-                    </span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Lecture 04 · Request Validation</div>
-                      <div className="mock-row-meta">28:05 · Indexed</div>
-                    </div>
-                    <span className="mock-action-link">
-                      Open <ArrowUpRight size={12} />
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {activeView === "studio" && (
-                <div className="mock-content">
-                  <div className="mock-studio-split">
-                    <div className="mock-player-pane">
-                      <span className="mock-time-chip">
-                        <Play size={9} fill="currentColor" />
-                        <span>14:27</span>
-                      </span>
-                      <div className="mock-player-meta">
-                        <strong>Lecture 07</strong>
-                        <span>Scope: Entire Playlist</span>
-                      </div>
-                    </div>
-                    <div className="mock-chat-pane">
-                      <div className="mock-q">Where is space optimization covered?</div>
-                      <div className="mock-a">
-                        At 14:32, the 1D DP array is reduced to two variables{" "}
-                        <span className="mock-cite-link">▶ 14:32</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeView === "explorer" && (
-                <div className="mock-content">
-                  <div className="mock-search-input">
-                    <Search size={14} />
-                    <span>binary search on answers</span>
-                    <span className="mock-kbd">Enter ↵</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Lecture 12 · 09:14</div>
-                      <div className="mock-row-meta">“Whenever the search space is monotonic we can discard half...”</div>
-                    </div>
-                    <span className="mock-action-link">Jump</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Lecture 14 · 21:03</div>
-                      <div className="mock-row-meta">“Write a feasibility predicate O(N) on mid and shrink...”</div>
-                    </div>
-                    <span className="mock-action-link">Jump</span>
-                  </div>
-                </div>
-              )}
-
-              {activeView === "threads" && (
-                <div className="mock-content">
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Dynamic Programming · Exam Revision</div>
-                      <div className="mock-row-meta">Striver A2Z Playlist · 8 citations</div>
-                    </div>
-                    <span className="mock-status-mono">2h ago</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">FastAPI Depends() Lifecycle</div>
-                      <div className="mock-row-meta">Lecture 07 · 4 citations</div>
-                    </div>
-                    <span className="mock-status-mono">Yesterday</span>
-                  </div>
-                  <div className="mock-table-row">
-                    <div>
-                      <div className="mock-row-title">Binary Search Upper/Lower Bound</div>
-                      <div className="mock-row-meta">Lecture 02 · 3 citations</div>
-                    </div>
-                    <span className="mock-status-mono">3d ago</span>
-                  </div>
-                </div>
-              )}
+            <div className="overview-stage-slot">
+              <WorkspaceTourDemo key={`${activeView}-${replayCount}`} viewId={activeView} />
             </div>
           </div>
         </div>

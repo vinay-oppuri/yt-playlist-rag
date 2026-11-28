@@ -28,15 +28,15 @@ export const SiteNav: React.FC<SiteNavProps> = ({ activePage }) => {
           <CornerDots />
           <Link href="/" className="nav-logo">
             <span className="brand-mark" aria-hidden="true">
-              <Play size={11} fill="currentColor" strokeWidth={2} />
+              <Play size={11} fill="currentColor" strokeWidth={2} style={{ transform: "translateX(1px)" }} />
             </span>
-            <span className="grad-text">YT-RAG</span>
+            <span>YT-RAG</span>
           </Link>
 
           <nav className="nav-links" aria-label="Primary">
             <Link href="/#overview">Workspace</Link>
             <Link href="/#features">Capabilities</Link>
-            <Link href="/#how-it-works">How it works</Link>
+            <Link href="/#how-it-works">Workflow</Link>
             <Link href="/#faq">FAQ</Link>
             <Link
               href="/docs"
@@ -72,7 +72,7 @@ export const SiteNav: React.FC<SiteNavProps> = ({ activePage }) => {
           <div className="nav-mobile-drawer">
             <Link href="/#overview" onClick={() => setMobileMenuOpen(false)}>Workspace</Link>
             <Link href="/#features" onClick={() => setMobileMenuOpen(false)}>Capabilities</Link>
-            <Link href="/#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</Link>
+            <Link href="/#how-it-works" onClick={() => setMobileMenuOpen(false)}>Workflow</Link>
             <Link href="/#faq" onClick={() => setMobileMenuOpen(false)}>FAQ</Link>
             <Link href="/docs" onClick={() => setMobileMenuOpen(false)}>Documentation</Link>
             <a

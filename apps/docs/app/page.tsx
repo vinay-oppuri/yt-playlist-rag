@@ -3,16 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Minus, Plus } from "lucide-react";
-import { FeatureIcon } from "./components/FeatureIcon";
-import { HeroStudioPreview } from "./components/HeroStudioPreview";
+import { CapabilitiesBento } from "./components/stageshow/CapabilitiesBento";
+import { HeroStudioDemo } from "./components/stageshow/HeroStudioDemo";
 import { SiteFooter } from "./components/SiteFooter";
 import { CornerDots, SiteNav } from "./components/SiteNav";
 import { WorkspaceOverview } from "./components/WorkspaceOverview";
-import {
-  HOW_IT_WORKS_STEPS,
-  LANDING_FAQS,
-  LANDING_FEATURES,
-} from "./data/docsContent";
+import { HOW_IT_WORKS_STEPS, LANDING_FAQS } from "./data/docsContent";
 
 export default function Home() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
@@ -29,18 +25,19 @@ export default function Home() {
             <CornerDots />
 
             <div className="hero-copy">
+              <span className="hero-eyebrow">Playlist-scoped RAG · English &amp; Hinglish</span>
               <h1 className="hero-h1">
                 Ask any YouTube playlist.{" "}
                 <span className="hero-highlight">
                   <span className="hatch" />
-                  <span>Jump straight</span>
+                  <span className="hero-highlight-text">Jump straight</span>
                   <CornerDots />
                 </span>{" "}
                 to the answer.
               </h1>
 
               <p className="hero-sub">
-                Paste a lecture or full course playlist, ask questions in your own words, and click inline timestamps to play the exact explanation.
+                Paste a lecture or full course playlist, ask questions in your own words, and click inline timestamps to seek straight to the explanation.
               </p>
 
               <div className="hero-ctas">
@@ -53,56 +50,43 @@ export default function Home() {
                   <span>Open Studio</span>
                   <ArrowUpRight size={15} strokeWidth={2} />
                 </a>
-                <Link href="/docs" className="btn-ghost">
+                <Link href="/docs" className="btn-outline">
                   <span>Documentation</span>
                   <ArrowRight size={14} strokeWidth={2} />
                 </Link>
               </div>
 
               <p className="hero-footnote">
-                Supports English &amp; Hinglish queries · Transcript-grounded citations · -5s player lead-in
+                Transcript-grounded citations · -5s player lead-in · Refuses unsupported queries
               </p>
             </div>
 
-            <HeroStudioPreview />
+            <div className="hero-stage-slot">
+              <HeroStudioDemo />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── 2. Workspace Overview ─────────────────────────────────── */}
+      {/* ── 2. Workspace Tour ─────────────────────────────────────── */}
       <WorkspaceOverview />
 
-      {/* ── 3. Capabilities (Editorial 2-Column Split) ────────────── */}
-      <section className="cap-section" id="features">
+      {/* ── 3. Capabilities Bento ─────────────────────────────────── */}
+      <section className="bento-section" id="features">
         <div className="container">
-          <div className="cap-inner">
+          <div className="bento-inner">
             <CornerDots />
-
-            <div className="cap-left">
-              <span className="section-label-mono">Capabilities</span>
-              <h2 className="section-heading">Designed for focused revision</h2>
-              <p className="cap-lead">
-                Built so you spend less time scrubbing through multi-hour videos and never have to guess whether an AI answer actually came from the lecture.
+            <div className="bento-header">
+              <div>
+                <span className="section-label-mono">Capabilities</span>
+                <h2 className="section-heading">Designed for focused revision</h2>
+              </div>
+              <p className="bento-lead">
+                Every answer is verified against lecture captions so you spend less time scrubbing and never guess whether a claim came from the video.
               </p>
-              <Link href="/docs" className="btn-ghost" style={{ paddingLeft: 0 }}>
-                <span>Read how it works</span>
-                <ArrowRight size={14} />
-              </Link>
             </div>
 
-            <div className="cap-list">
-              {LANDING_FEATURES.map((item) => (
-                <div key={item.title} className="cap-row">
-                  <div className="cap-icon">
-                    <FeatureIcon name={item.icon} size={17} strokeWidth={1.8} />
-                  </div>
-                  <div>
-                    <h3 className="cap-title">{item.title}</h3>
-                    <p className="cap-desc">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CapabilitiesBento />
           </div>
         </div>
       </section>
@@ -142,6 +126,10 @@ export default function Home() {
               <p className="cap-lead">
                 Need API details or self-hosting configuration? Check the developer documentation.
               </p>
+              <Link href="/docs" className="btn-ghost" style={{ paddingLeft: 0 }}>
+                <span>Read API reference</span>
+                <ArrowRight size={14} />
+              </Link>
             </div>
 
             <div className="faq-list">

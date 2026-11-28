@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Check,
   Code2,
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Terminal,
 } from "lucide-react";
+import { ArchitectureFlowDemo } from "../components/stageshow/ArchitectureFlowDemo";
 import { SiteFooter } from "../components/SiteFooter";
 import { CornerDots, SiteNav } from "../components/SiteNav";
 import {
@@ -28,13 +29,36 @@ const DOC_SECTIONS = [
   { id: "examples", label: "API Examples", icon: Code2 },
   { id: "endpoints", label: "Endpoint Reference", icon: Server },
   { id: "config", label: "Environment Config", icon: SlidersHorizontal },
-];
+] as const;
 
 export default function DocsPage() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || "http://127.0.0.1:8000";
   const [activeCode, setActiveCode] = useState<keyof typeof CODE_SNIPPETS>("ingest");
   const [activeEnv, setActiveEnv] = useState<keyof typeof CONFIG_ENV_FILES>("api");
+  const [activeSection, setActiveSection] = useState<string>("quickstart");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const elements = DOC_SECTIONS.map((s) => document.getElementById(s.id)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-90px 0px -65% 0px", threshold: 0.05 },
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -51,6 +75,19 @@ export default function DocsPage() {
       <SiteNav activePage="docs" />
 
       <div className="container">
+        {/* Mobile section jump bar */}
+        <nav className="docs-mobile-toc" aria-label="Documentation Sections">
+          {DOC_SECTIONS.map((sec) => (
+            <a
+              key={sec.id}
+              href={`#${sec.id}`}
+              className={activeSection === sec.id ? "docs-mobile-pill active" : "docs-mobile-pill"}
+            >
+              {sec.label}
+            </a>
+          ))}
+        </nav>
+
         <div className="docs-shell">
           <CornerDots />
 
@@ -60,8 +97,13 @@ export default function DocsPage() {
             <nav className="docs-toc">
               {DOC_SECTIONS.map((sec) => {
                 const Icon = sec.icon;
+                const isActive = activeSection === sec.id;
                 return (
-                  <a key={sec.id} href={`#${sec.id}`} className="docs-toc-link">
+                  <a
+                    key={sec.id}
+                    href={`#${sec.id}`}
+                    className={isActive ? "docs-toc-link active" : "docs-toc-link"}
+                  >
                     <Icon size={14} strokeWidth={1.9} />
                     <span>{sec.label}</span>
                   </a>
@@ -130,6 +172,11 @@ uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000`}</pre>
               <p className="docs-p">
                 Relational user state and chat history live in Neon Postgres via Drizzle ORM (<code>packages/db</code>), while Qdrant stores canonical, deduplicated transcript vectors and BM25 text indexes.
               </p>
+
+              <div className="docs-arch-diagram">
+                <ArchitectureFlowDemo />
+              </div>
+
               <div className="docs-arch-grid">
                 {ARCHITECTURE_LAYERS.map((layer) => (
                   <div key={layer.title} className="arch-card">

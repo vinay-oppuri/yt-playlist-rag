@@ -1,0 +1,64 @@
+/* Architecture Flow Diagram for /docs — scoped under .ytr-arch-demo */
+.ytr-arch-demo .ss-stage {
+  --gutter: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ss-canvas);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+
+.ytr-arch-demo .ytr-af-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--ss-line), 0 4px 12px -6px rgba(15, 15, 15, 0.12);
+}
+
+.ytr-arch-demo .ytr-af-node--accent {
+  box-shadow: 0 0 0 1.5px var(--ss-accent), 0 8px 20px -8px rgba(124, 58, 237, 0.28);
+}
+
+.ytr-arch-demo .ytr-af-tag {
+  font-family: var(--ss-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ss-accent-text);
+}
+
+.ytr-arch-demo .ytr-af-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-arch-demo .ytr-af-sub {
+  font-size: 11px;
+  color: var(--ss-text-faint);
+}
+
+.ytr-arch-demo .ytr-af-web { left: 20px; top: 68px; width: 172px; }
+.ytr-arch-demo .ytr-af-api { left: 284px; top: 68px; width: 168px; }
+.ytr-arch-demo .ytr-af-neon { left: 548px; top: 24px; width: 172px; }
+.ytr-arch-demo .ytr-af-qdrant { left: 548px; top: 118px; width: 172px; }
+
+.ytr-arch-demo .ss-stage[data-layout="compact"] .ytr-af-web { left: 20px; top: 20px; width: 318px; }
+.ytr-arch-demo .ss-stage[data-layout="compact"] .ytr-af-api { left: 20px; top: 124px; width: 318px; }
+.ytr-arch-demo .ss-stage[data-layout="compact"] .ytr-af-neon { left: 20px; top: 232px; width: 150px; }
+.ytr-arch-demo .ss-stage[data-layout="compact"] .ytr-af-qdrant { left: 188px; top: 232px; width: 150px; }
+
+.ytr-arch-demo .ytr-af-line {
+  --ss-accent: #7c3aed;
+}
+
+.ytr-arch-demo .ss-connector__label {
+  font-family: var(--ss-mono);
+  font-size: 10px;
+  font-weight: 500;
+}

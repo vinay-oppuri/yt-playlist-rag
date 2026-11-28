@@ -1,0 +1,431 @@
+/* Capabilities Bento Grid — modeled after stageshow examples/bento */
+.ytr-bento {
+  --pad: 26px;
+  --gap: 14px;
+  --tile: #f4f4f6;
+  --ink: #0f0f0f;
+  --ink-2: #52525b;
+  --accent: #7c3aed;
+  container-type: inline-size;
+  box-sizing: border-box;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ytr-bento .ytr-b-grid {
+  display: grid;
+  gap: var(--gap);
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 390px 280px 300px 300px 300px;
+  grid-template-areas: 'hero' 'stat' 'query' 'queue' 'diagram';
+}
+
+@container (min-width: 600px) {
+  .ytr-bento .ytr-b-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 360px 300px 300px;
+    grid-template-areas: 'hero hero' 'stat query' 'queue diagram';
+  }
+}
+
+@container (min-width: 900px) {
+  .ytr-bento .ytr-b-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: 360px 300px;
+    grid-template-areas: 'hero hero stat' 'query queue diagram';
+  }
+}
+
+@container (max-width: 599px) {
+  .ytr-bento .ytr-b-grid {
+    --pad: 22px;
+  }
+}
+
+.ytr-bento .ytr-b-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1px rgba(15, 15, 15, 0.06);
+}
+
+.ytr-bento .ytr-b-tile--hero { grid-area: hero; }
+.ytr-bento .ytr-b-tile--stat { grid-area: stat; background: #121215; box-shadow: none; }
+.ytr-bento .ytr-b-tile--query { grid-area: query; }
+.ytr-bento .ytr-b-tile--queue { grid-area: queue; }
+.ytr-bento .ytr-b-tile--diagram { grid-area: diagram; }
+
+.ytr-bento .ytr-b-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 360px;
+  margin: 0;
+  padding: 22px var(--pad) 0;
+  font-size: 16.5px;
+  line-height: 23px;
+  letter-spacing: -0.014em;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.ytr-bento .ytr-b-copy b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ytr-bento .ytr-b-tile--hero .ytr-b-copy {
+  max-width: 470px;
+}
+
+.ytr-bento .ytr-b-picture {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+.ytr-bento .ytr-b-stage .ss-stage {
+  overflow: hidden;
+  background: transparent;
+}
+
+/* ── Tile 1: Evidence Guard (the only Window in the grid) ── */
+.ytr-bento .ytr-b-win {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  width: max(680px, calc(100% + var(--pad)));
+  height: 310px;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-hero);
+}
+
+.ytr-bento .ytr-b-win--compact {
+  top: 20px;
+  left: 20px;
+  width: calc(100% + 20px);
+  height: 290px;
+}
+
+.ytr-bento .ytr-b-win .ss-window__body {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  background: var(--ss-surface);
+}
+
+.ytr-bento .ytr-b-win--compact .ss-window__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ytr-bento .ytr-b-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--ss-line);
+  background: var(--ss-canvas);
+}
+
+.ytr-bento .ytr-b-side-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.ytr-bento .ytr-b-side-item[data-active] {
+  background: var(--ss-ink-1);
+}
+
+.ytr-bento .ytr-b-guard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  max-width: 440px;
+}
+
+.ytr-bento .ytr-b-win--compact .ytr-b-guard-body {
+  padding: 14px 16px;
+  max-width: 266px;
+}
+
+.ytr-bento .ytr-b-guard-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--ss-canvas);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+
+.ytr-bento .ytr-b-guard-q-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+}
+
+.ytr-bento .ytr-b-guard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ss-surface);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  transition: box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.ytr-bento .ytr-b-guard-row[data-on] {
+  background: #fef2f2;
+  box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.22);
+}
+
+.ytr-bento .ytr-b-guard-msg {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+}
+
+/* ── Tile 2: Dark Stat (-5s lead-in) ── */
+.ytr-bento .ytr-b-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 22px var(--pad) 26px;
+}
+
+.ytr-bento .ytr-b-stat-lead {
+  font-size: 16.5px;
+  line-height: 23px;
+  letter-spacing: -0.014em;
+  font-weight: 600;
+  color: #f4f4f5;
+}
+
+.ytr-bento .ytr-b-stat-number {
+  display: block;
+  margin-top: auto;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ytr-bento .ytr-b-stat-unit {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  color: #a78bfa;
+}
+
+.ytr-bento .ytr-b-stat-label {
+  max-width: 240px;
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #a1a1aa;
+  text-wrap: pretty;
+}
+
+/* ── Tile 3: Hinglish Query Component ── */
+.ytr-bento .ytr-b-card {
+  position: absolute;
+  top: 16px;
+  left: var(--pad);
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--pad));
+  height: 204px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ytr-bento .ytr-b-field {
+  --ss-control: 34px;
+  font-size: 12px;
+}
+
+.ytr-bento .ytr-b-match-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ss-canvas);
+  box-shadow: inset 0 0 0 1px var(--ss-line);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ytr-bento .ytr-b-match-box[data-on] {
+  background: var(--ss-accent-soft);
+  box-shadow: inset 0 0 0 1px rgba(124, 58, 237, 0.24);
+}
+
+.ytr-bento .ytr-b-match-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-bento .ytr-b-match-sub {
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  color: var(--ss-text-faint);
+}
+
+/* ── Tile 4: Instant Start / Background Queue Object ── */
+.ytr-bento .ytr-b-queue-card {
+  position: absolute;
+  top: 22px;
+  left: var(--pad);
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--pad));
+  height: 196px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-ground);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: translateY(16px);
+  transition: transform 0.7s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.ytr-bento .ytr-b-queue-card[data-on] {
+  transform: none;
+}
+
+.ytr-bento .ytr-b-queue-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ytr-bento .ytr-b-queue-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ytr-bento .ytr-b-queue-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-bento .ytr-b-queue-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ss-line);
+}
+
+.ytr-bento .ytr-b-queue-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ss-text);
+}
+
+.ytr-bento .ytr-b-queue-count {
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  color: var(--ss-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Tile 5: Hybrid Retrieval Diagram ── */
+.ytr-bento .ytr-b-signals {
+  position: absolute;
+  top: 16px;
+  left: var(--pad);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ytr-bento .ytr-b-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.06), 0 2px 6px -2px rgba(0, 0, 0, 0.07);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ss-text-strong);
+  white-space: nowrap;
+}
+
+.ytr-bento .ytr-b-signal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.ytr-bento .ytr-b-target {
+  position: absolute;
+  top: 52px;
+  right: var(--pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: 54px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--ss-surface);
+  box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.06), 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+  transition: box-shadow 0.3s ease 0.75s;
+}
+
+.ytr-bento .ytr-b-target[data-on] {
+  box-shadow: 0 0 0 1.5px var(--accent), 0 8px 18px -6px rgba(124, 58, 237, 0.3);
+}
+
+.ytr-bento .ytr-b-target-code {
+  font-family: var(--ss-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ss-text-faint);
+}
+
+.ytr-bento .ytr-b-target-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.ytr-bento .ytr-b-line {
+  --ss-accent: var(--accent);
+}
+
+.ytr-bento .ytr-b-line--1 path { transition-delay: 0.08s; }
+.ytr-bento .ytr-b-line--2 path { transition-delay: 0.16s; }
